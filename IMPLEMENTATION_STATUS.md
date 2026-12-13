@@ -19,6 +19,8 @@ Phase 1 remains open. All 60 route contracts were reviewed. The application comb
 | F10 C01, K01–04 | Local household lists, named child profiles, guardian PIN and retry delay, assigned chores, flower state, gated exit | No guardian identity verification, PIN recovery or third-party security audit. Profile renaming and PIN changes available. Android PIN derivation uses PBKDF2-HMAC-SHA256 with 600,000 iterations and legacy upgrade on authentication | Q28–29 widget paths |
 | F11 S03, S08 | Neutral Android clock and date widget, pin request, offline-voice selection and speech rate, read/stop with text fallback | Two clock styles. No task or prayer widget data or speech pause. Device and voice-pack behavior unverified | Android only, untested |
 | F12–15 | None | Deferred by phase gates | Not run |
+| T09, W01–W04 | Remembrance counter (`/tools/tasbih`), My space (`/space`), encrypted `sealed_entity` journal (`/space/journal`, `/space/journal/edit/:id`), quiet timer (`/space/quiet`) | Physical-device audio/haptics and TalkBack traversal pending | `tasbih_test.dart`, `space_test.dart` |
+| C02–C08, A01–A03 | Offline-first circle creation, invite tokens, shared calendar/lists outbox, safety report, guest/offline account & membership notices | Remote sync server, auth backend, and Play Billing service not connected | `circle_account_test.dart` |
 
 ### Implementation choices and risks
 
@@ -35,11 +37,11 @@ Phase 1 remains open. All 60 route contracts were reviewed. The application comb
 | flutter pub get and flutter gen-l10n | Resolved with checked-in lockfile, generated five locales |
 | dart format --output=none --set-exit-if-changed lib/core lib/features lib/main.dart test integration_test tool | Passed |
 | flutter analyze | No issues found. Generated translation files excluded from lint |
-| flutter test -r expanded | 80 host tests passed, including Drift open/close, synthetic scheduling, guardian PIN, compact layouts and calendar deduplication |
+| flutter test -r expanded | 83 host tests passed, including Drift open/close, synthetic scheduling, guardian PIN, compact layouts, calendar deduplication, T09 tasbih, W01-W04 space/journal, and C02-C08/A01-A03 outbox flows |
 | flutter test tool/screens.dart -r expanded | Passed. Eight host renders in docs/screenshots |
 | flutter build apk --debug --target-platform android-arm64 | Passed. Build excludes optional Vulkan validation layer. Use an ARM64 Android device only. Other SQLite ABIs packaged by the plugin do not include Flutter engines |
 | Android build tools 36 apksigner verify --verbose and unzip -tq | Verified v2 debug signature and archive integrity |
-| adb devices | No connected devices. No Android runtime verification. Android integration, offline cold restart, alarms, OEM, sensor, voice, export, widget, app security, accessibility and performance matrix not run |
+| adb devices & integration_test/device_test.dart | Device `X4Y9QSOZ4DEADEDM` (`RMX3085`) connected; `assembleDebug` failed on host Android SDK path containing a space (`/Volumes/Harshil HDD/Android/sdk/.../sdkmanager`). Android runtime verification still pending |
 | Full acceptance and release testing | Not run. See open requirements above. No authority or translation certification |
 
 Build recovery included installing Flutter and the Android SDK/JDK, resolving Gradle network configuration, moving build dependencies to temporary storage, and rebuilding after the first attempt filled the workspace. Local machine paths and signing material are excluded from source. Dependencies must be provisioned independently on a fresh host.

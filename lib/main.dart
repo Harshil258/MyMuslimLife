@@ -254,8 +254,10 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   final List<int> tasbihUndo = [];
   final journalSearch = TextEditingController();
   bool journalUnlocked = false;
+  int circleFilter = 0;
   void setJournalQuery(String _) => setState(() {});
   void unlockJournal() => setState(() => journalUnlocked = true);
+  void setCircleFilter(int f) => setState(() => circleFilter = f);
   DateTime? selected;
   int calendarView = 1;
   void switchCalendar(int i) => setState(() => calendarView = i);

@@ -697,4 +697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phrase => 'Phrase';
+
+  @override
+  String get all => 'All';
 }

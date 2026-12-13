@@ -697,4 +697,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get phrase => 'ذکر';
+
+  @override
+  String get all => 'سب';
 }

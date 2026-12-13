@@ -107,6 +107,48 @@ extension Circles on Home {
     return [
       panel([
         Text(l.offlineSync),
+        btn('${l.accept} · ${l.invite}', () async {
+          final code = await input(l.invite);
+          if (code == null || !mounted) return;
+          final normalized = code.trim().toUpperCase();
+          Data? matchedCircle;
+          Data? matchedInvite;
+          for (final c in _circles) {
+            for (final inv in (c['invites'] as List? ?? const [])) {
+              if ((inv['token'] as String? ?? '').toUpperCase() == normalized &&
+                  inv['used'] != true &&
+                  ((inv['expiresAt'] as int?) ?? 0) >
+                      now.millisecondsSinceEpoch) {
+                matchedCircle = c;
+                matchedInvite = Map<String, dynamic>.from(inv);
+                break;
+              }
+            }
+          }
+          if (matchedCircle == null || matchedInvite == null) {
+            msg(l.invalid);
+            return;
+          }
+          if (!await confirm(
+            matchedCircle['name'] as String? ?? l.circle,
+            '${l.invite}: $normalized',
+          )) {
+            return;
+          }
+          await save((x) {
+            final target = (x['circles'] as List).firstWhere(
+              (e) => e['id'] == matchedCircle!['id'],
+            );
+            final inv = (target['invites'] as List).firstWhere(
+              (e) => e['token'] == matchedInvite!['token'],
+            );
+            inv['used'] = true;
+            _queueOutbox(x, matchedCircle!['id'] as String, normalized, 1, {
+              'type': 'redeem_invite',
+              'token': normalized,
+            });
+          });
+        }),
         if (circles.isEmpty)
           btn(l.createCircle, () => go('/circle/new'))
         else
@@ -161,11 +203,21 @@ extension Circles on Home {
       return [
         panel([Text(l.unavailable)]),
       ];
-    final events = (c['events'] as List? ?? const []);
+    final allEvents = (c['events'] as List? ?? const []);
+    const statuses = ['', 'pending', 'accepted', 'declined'];
+    final filterStatus = statuses[circleFilter.clamp(0, statuses.length - 1)];
+    final events = filterStatus.isEmpty
+        ? allEvents
+        : allEvents.where((e) => e['status'] == filterStatus).toList();
     return [
       panel([
         heading(c['name'] as String? ?? ''),
         Text(l.offlineSync),
+        choices(
+          [l.all, l.savedTime, l.accept, l.decline],
+          circleFilter,
+          setCircleFilter,
+        ),
         btn(l.add, () async {
           final title = await input(l.title);
           if (title == null) return;
@@ -212,6 +264,7 @@ extension Circles on Home {
         panel([Text(l.unavailable)]),
       ];
     final items = (c['items'] as List? ?? const []);
+    final members = (c['members'] as List? ?? const []);
     return [
       panel([
         heading(c['name'] as String? ?? ''),
@@ -247,7 +300,58 @@ extension Circles on Home {
               contentPadding: EdgeInsets.zero,
               value: item['done'] == true,
               title: Text(item['title'] as String? ?? ''),
-              subtitle: Text('v${item['version'] ?? 1} · ${l.offlineSync}'),
+              subtitle: Text(
+                'v${item['version'] ?? 1}${item['assignee'] != null ? ' · ${item['assignee']}' : ''} · ${l.offlineSync}',
+              ),
+              secondary: IconButton(
+                tooltip: l.edit,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () async {
+                  final nextTitle = await input(
+                    l.title,
+                    item['title'] as String? ?? '',
+                  );
+                  if (nextTitle == null || !mounted) return;
+                  final names = [
+                    for (final m in members) m['name'] as String? ?? '',
+                  ].where((n) => n.isNotEmpty).toList();
+                  var chosenAssignee = item['assignee'] as String?;
+                  if (names.isNotEmpty) {
+                    final picked = await dialog<String>(l.members, (cx, _) {
+                      return stack([
+                        for (final n in names)
+                          link(
+                            n,
+                            Icons.person_outline,
+                            () => Navigator.pop(cx, n),
+                          ),
+                      ]);
+                    });
+                    if (picked != null) chosenAssignee = picked;
+                  }
+                  await save((x) {
+                    final target = (x['circles'] as List).firstWhere(
+                      (e) => e['id'] == circleId,
+                    );
+                    final row = (target['items'] as List)[idx];
+                    row['title'] = nextTitle;
+                    if (chosenAssignee != null)
+                      row['assignee'] = chosenAssignee;
+                    row['version'] = ((row['version'] as int?) ?? 1) + 1;
+                    _queueOutbox(
+                      x,
+                      circleId,
+                      row['id'] as String,
+                      row['version'] as int,
+                      {
+                        'type': 'edit_item',
+                        'title': nextTitle,
+                        'assignee': row['assignee'],
+                      },
+                    );
+                  });
+                },
+              ),
               onChanged: (v) => save((x) {
                 final target = (x['circles'] as List).firstWhere(
                   (e) => e['id'] == circleId,
@@ -275,16 +379,69 @@ extension Circles on Home {
         panel([Text(l.unavailable)]),
       ];
     final members = (c['members'] as List? ?? const []);
+    final ownerCount = members.where((m) => m['role'] == 'owner').length;
     return [
       panel([
         heading(c['name'] as String? ?? ''),
         Text(l.offlineSync),
-        for (final m in members)
+        btn(l.add, () async {
+          final name = await input(l.nickname);
+          if (name == null) return;
+          final memberId = const Uuid().v4();
+          await save((x) {
+            final target = (x['circles'] as List).firstWhere(
+              (e) => e['id'] == circleId,
+            );
+            final list = (target['members'] ??= <dynamic>[]) as List;
+            list.add({'id': memberId, 'name': name, 'role': 'member'});
+            _queueOutbox(x, circleId, memberId, 1, {
+              'type': 'add_member',
+              'name': name,
+            });
+          });
+        }),
+        for (final (idx, m) in members.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.person_outline),
             title: Text(m['name'] as String? ?? ''),
             subtitle: Text(m['role'] as String? ?? ''),
+            onTap: () async {
+              final nextRole = m['role'] == 'owner' ? 'member' : 'owner';
+              if (m['role'] == 'owner' && ownerCount <= 1) {
+                msg(l.unavailable);
+                return;
+              }
+              await save((x) {
+                final target = (x['circles'] as List).firstWhere(
+                  (e) => e['id'] == circleId,
+                );
+                final row = (target['members'] as List)[idx];
+                row['role'] = nextRole;
+                _queueOutbox(x, circleId, row['id'] as String, 1, {
+                  'type': 'role_change',
+                  'role': nextRole,
+                });
+              });
+            },
+            trailing: m['role'] == 'owner' && ownerCount <= 1
+                ? null
+                : IconButton(
+                    tooltip: l.block,
+                    icon: const Icon(Icons.block),
+                    onPressed: () async {
+                      if (!await confirm(l.block, m['name'] as String?)) return;
+                      await save((x) {
+                        final target = (x['circles'] as List).firstWhere(
+                          (e) => e['id'] == circleId,
+                        );
+                        (target['members'] as List).removeAt(idx);
+                        _queueOutbox(x, circleId, m['id'] as String, 1, {
+                          'type': 'block_member',
+                        });
+                      });
+                    },
+                  ),
           ),
         OutlinedButton(
           onPressed: () async {
@@ -357,6 +514,61 @@ extension Circles on Home {
                   });
                 }),
                 child: Text(l.decline),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  final nextTitle = await input(
+                    l.title,
+                    ev['title'] as String? ?? '',
+                  );
+                  if (nextTitle == null) return;
+                  await save((x) {
+                    final target = (x['circles'] as List).firstWhere(
+                      (e) => e['id'] == circleId,
+                    );
+                    final row = (target['events'] as List).firstWhere(
+                      (e) => e['id'] == itemId,
+                    );
+                    row['title'] = nextTitle;
+                    row['version'] = ((row['version'] as int?) ?? 1) + 1;
+                    _queueOutbox(x, circleId, itemId, row['version'] as int, {
+                      'type': 'edit_event',
+                      'title': nextTitle,
+                    });
+                  });
+                },
+                child: Text(l.edit),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  if (!await confirm(l.remove, ev['title'] as String?)) return;
+                  await save((x) {
+                    final target = (x['circles'] as List).firstWhere(
+                      (e) => e['id'] == circleId,
+                    );
+                    (target['events'] as List).removeWhere(
+                      (e) => e['id'] == itemId,
+                    );
+                    _queueOutbox(x, circleId, itemId, 1, {
+                      'type': 'delete_event',
+                    });
+                  });
+                  if (mounted) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) context.pop();
+                    });
+                  }
+                },
+                child: Text(l.remove),
               ),
             ),
           ],

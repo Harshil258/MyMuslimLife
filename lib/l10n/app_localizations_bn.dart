@@ -697,4 +697,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get phrase => 'জিকির';
+
+  @override
+  String get all => 'সব';
 }

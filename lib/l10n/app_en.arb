@@ -229,5 +229,6 @@
   "accept": "Accept",
   "decline": "Decline",
   "customTarget": "Custom target",
-  "phrase": "Phrase"
+  "phrase": "Phrase",
+  "all": "All"
 }

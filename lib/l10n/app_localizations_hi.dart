@@ -697,4 +697,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get phrase => 'ज़िक्र';
+
+  @override
+  String get all => 'सभी';
 }

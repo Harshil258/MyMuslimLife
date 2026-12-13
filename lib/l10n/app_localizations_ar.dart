@@ -697,4 +697,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get phrase => 'الذكر';
+
+  @override
+  String get all => 'الكل';
 }

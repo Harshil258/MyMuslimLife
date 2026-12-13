@@ -46,8 +46,13 @@ void main() {
 
     expect((life.data['circles'] as List).length, 1);
     expect((life.data['outbox'] as List).length, 1);
-    // Landed on C06 Members
+    // Landed on C06 Members — add member and verify
     expect(find.text('Adult'), findsOneWidget);
+    await _tap(t, 'Add activity');
+    await t.enterText(find.byType(TextField).last, 'Zaid');
+    await t.pumpAndSettle();
+    await _tap(t, 'Save');
+    expect((life.data['circles'][0]['members'] as List).length, 2);
 
     // Back to Circle -> Invite (C03) (pop members -> createCircle -> Circle)
     await t.pageBack();
@@ -56,7 +61,16 @@ void main() {
     await t.pumpAndSettle();
     await _tap(t, 'Invitation');
     await _tap(t, 'Invitation · Family');
+    final token = life.data['circles'][0]['invites'][0]['token'] as String;
     expect((life.data['circles'][0]['invites'] as List).length, 1);
+
+    // Redeem invite code locally (C03)
+    await _tap(t, 'Accept · Invitation');
+    await t.enterText(find.byType(TextField).last, token);
+    await t.pumpAndSettle();
+    await _tap(t, 'Save');
+    await _tap(t, 'Continue');
+    expect(life.data['circles'][0]['invites'][0]['used'], true);
 
     // Back to Circle -> Shared calendar (C04) & Item (C07)
     await t.pageBack();
@@ -72,6 +86,11 @@ void main() {
     await _tap(t, 'Dinner');
     await _tap(t, 'Accept');
     expect(life.data['circles'][0]['events'][0]['status'], 'accepted');
+    await _tap(t, 'Edit');
+    await t.enterText(find.byType(TextField).last, 'Iftar Dinner');
+    await t.pumpAndSettle();
+    await _tap(t, 'Save');
+    expect(life.data['circles'][0]['events'][0]['title'], 'Iftar Dinner');
 
     // Back to Circle -> Shared lists (C05)
     await t.pageBack();

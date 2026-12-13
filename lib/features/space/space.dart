@@ -6,18 +6,48 @@ extension Space on Home {
     final current = d['checkin'] as Data?;
     final currentDate = current?['date'] == iso(today);
     final selected = currentDate ? (current?['mood'] as int?) ?? -1 : -1;
+    final history = Map<String, dynamic>.from(
+      (d['checkins'] as Map?) ?? const {},
+    );
+    final recent = history.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
 
     return [
       panel([
         heading(l.checkIn),
         choices(moods, selected, (i) async {
-          await save((x) => x['checkin'] = {'date': iso(today), 'mood': i});
+          final key = iso(today);
+          await save((x) {
+            x['checkin'] = {'date': key, 'mood': i};
+            final map = Map<String, dynamic>.from(
+              (x['checkins'] as Map?) ?? const {},
+            );
+            map[key] = i;
+            if (map.length > 7) {
+              final keys = map.keys.toList()..sort();
+              for (final k in keys.take(map.length - 7)) {
+                map.remove(k);
+              }
+            }
+            x['checkins'] = map;
+          });
         }),
         if (selected >= 0)
           OutlinedButton(
-            onPressed: () => save((x) => x.remove('checkin')),
+            onPressed: () => save((x) {
+              x.remove('checkin');
+              final map = Map<String, dynamic>.from(
+                (x['checkins'] as Map?) ?? const {},
+              )..remove(iso(today));
+              x['checkins'] = map;
+            }),
             child: Text(l.skip),
           ),
+        for (final entry in recent.take(7))
+          if (entry.value is int &&
+              (entry.value as int) >= 0 &&
+              (entry.value as int) < moods.length)
+            Text('${entry.key} · ${moods[entry.value as int]}'),
       ]),
       panel([
         link(
@@ -33,6 +63,26 @@ extension Space on Home {
   }
 
   List<Widget> journalList() {
+    if (d['appLock'] == true && !journalUnlocked) {
+      return [
+        panel([
+          const Center(child: Icon(Icons.lock_outline, size: 48)),
+          Text(l.journalHint),
+          btn(l.unlock, () async {
+            var ok = false;
+            try {
+              ok = await native.invokeMethod<bool>('auth') == true;
+            } catch (_) {}
+            if (!mounted) return;
+            if (ok) {
+              unlockJournal();
+            } else {
+              msg(l.unavailable);
+            }
+          }),
+        ]),
+      ];
+    }
     final entries =
         List<Data>.from(
           (d['journal'] as List? ?? const []).map(
@@ -322,6 +372,7 @@ class _QuietTimerState extends State<QuietTimer> {
   int minutes = 3;
   int remaining = 180;
   bool running = false;
+  bool hapticCue = true;
   Timer? timer;
 
   void selectMinutes(int m) {
@@ -345,7 +396,7 @@ class _QuietTimerState extends State<QuietTimer> {
       if (!mounted) return;
       if (remaining <= 1) {
         timer?.cancel();
-        if (!widget.reducedMotion) HapticFeedback.mediumImpact();
+        if (hapticCue && !widget.reducedMotion) HapticFeedback.mediumImpact();
         setState(() {
           remaining = 0;
           running = false;
@@ -431,6 +482,13 @@ class _QuietTimerState extends State<QuietTimer> {
               ],
             ),
             const SizedBox(height: 16),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: hapticCue,
+              title: Text(l.haptics),
+              onChanged: (v) => setState(() => hapticCue = v),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(

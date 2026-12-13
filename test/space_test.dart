@@ -40,9 +40,10 @@ void main() {
       await _tap(t, 'Tools');
       await _tap(t, 'My space');
 
-      // W01: Private check-in
+      // W01: Private check-in & 7-day history
       await _tap(t, 'Calm');
       expect(life.data['checkin']?['mood'], 0);
+      expect((life.data['checkins'] as Map).length, 1);
 
       // W02 + W03: Private journal
       await _tap(t, 'Private journal');
@@ -86,6 +87,7 @@ void main() {
       expect(find.text('03:00'), findsOneWidget);
       await _tap(t, '1 Minutes');
       expect(find.text('01:00'), findsOneWidget);
+      expect(find.text('Vibration feedback'), findsOneWidget);
       await t.ensureVisible(find.text('Start').last);
       await t.tap(find.text('Start').last);
       await t.pump(const Duration(seconds: 2));

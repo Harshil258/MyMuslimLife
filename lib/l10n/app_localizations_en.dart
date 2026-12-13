@@ -691,4 +691,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get decline => 'Decline';
+
+  @override
+  String get customTarget => 'Custom target';
+
+  @override
+  String get phrase => 'Phrase';
 }

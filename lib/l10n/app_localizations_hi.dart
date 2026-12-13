@@ -691,4 +691,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get decline => 'अस्वीकार करें';
+
+  @override
+  String get customTarget => 'कस्टम लक्ष्य';
+
+  @override
+  String get phrase => 'ज़िक्र';
 }

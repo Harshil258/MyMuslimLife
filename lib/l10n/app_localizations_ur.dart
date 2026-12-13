@@ -691,4 +691,10 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get decline => 'انکار کریں';
+
+  @override
+  String get customTarget => 'حسبِ منشا ہدف';
+
+  @override
+  String get phrase => 'ذکر';
 }

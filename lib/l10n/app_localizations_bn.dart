@@ -691,4 +691,10 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get decline => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get customTarget => 'কাস্টম লক্ষ্য';
+
+  @override
+  String get phrase => 'জিকির';
 }

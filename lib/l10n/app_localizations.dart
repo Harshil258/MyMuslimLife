@@ -1465,6 +1465,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decline'**
   String get decline;
+
+  /// No description provided for @customTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom target'**
+  String get customTarget;
+
+  /// No description provided for @phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase'**
+  String get phrase;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -227,5 +227,7 @@
   "plus": "Membership",
   "offlineSync": "Offline queue • Sync server not connected",
   "accept": "Accept",
-  "decline": "Decline"
+  "decline": "Decline",
+  "customTarget": "Custom target",
+  "phrase": "Phrase"
 }

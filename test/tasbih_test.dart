@@ -54,11 +54,20 @@ void main() {
       await _tap(t, '99');
       expect(find.text('1 / 99'), findsOneWidget);
 
+      await _tap(t, 'Custom target');
+      await t.enterText(find.byType(TextField).last, '12');
+      await t.pumpAndSettle();
+      await _tap(t, 'Save');
+      expect(find.text('1 / 12'), findsOneWidget);
+
+      await _tap(t, 'SubhanAllah');
+      expect(life.data['tasbih']['phrase'], 'SubhanAllah');
+
       await _tap(t, 'Reset');
       expect(find.text('Reset counter to zero?'), findsOneWidget);
       await _tap(t, 'Continue');
 
-      expect(find.text('0 / 99'), findsOneWidget);
+      expect(find.text('0 / 12'), findsOneWidget);
       expect(life.data['tasbih']['count'], 0);
     },
   );

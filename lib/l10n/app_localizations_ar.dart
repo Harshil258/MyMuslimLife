@@ -691,4 +691,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get decline => 'رفض';
+
+  @override
+  String get customTarget => 'هدف مخصص';
+
+  @override
+  String get phrase => 'الذكر';
 }

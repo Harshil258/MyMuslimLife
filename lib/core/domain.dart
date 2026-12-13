@@ -20,6 +20,14 @@ const cities = <String, (String, double, double)>{
   'Chicago': ('America/Chicago', 41.88, -87.63),
   'Dubai': ('Asia/Dubai', 25.204, 55.27),
   'Jakarta': ('Asia/Jakarta', -6.21, 106.85),
+  'Istanbul': ('Europe/Istanbul', 41.0082, 28.9784),
+  'Cairo': ('Africa/Cairo', 30.0444, 31.2357),
+  'Kuala Lumpur': ('Asia/Kuala_Lumpur', 3.139, 101.6869),
+  'Singapore': ('Asia/Singapore', 1.3521, 103.8198),
+  'Karachi': ('Asia/Karachi', 24.8607, 67.0011),
+  'Lahore': ('Asia/Karachi', 31.5204, 74.3587),
+  'Toronto': ('America/Toronto', 43.6532, -79.3832),
+  'New York': ('America/New_York', 40.7128, -74.006),
 };
 const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 const anchors = [...prayers, 'Suhoor', 'Iftar'];

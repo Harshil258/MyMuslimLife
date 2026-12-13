@@ -15,45 +15,64 @@ extension Planner on Home {
     d['familyPin'] == true,
     (v) => save((x) => x['familyPin'] = v),
   );
-  List<Widget> cards() => [
-    familyPriority(),
-    for (final (index, id) in (d['cards'] as List).cast<int>().indexed)
+  List<Widget> cards() {
+    final active = (d['cards'] as List)
+        .cast<int>()
+        .where((id) => !d['hidden'].contains(id))
+        .toList();
+    return [
       panel([
-        toggle(
-          titles[id],
-          !d['hidden'].contains(id),
-          (v) => save((x) => v ? x['hidden'].remove(id) : x['hidden'].add(id)),
-        ),
-        row([
-          for (final delta in [-1, 1])
-            if (index + delta >= 0 && index + delta < d['cards'].length)
-              IconButton.outlined(
-                tooltip: delta < 0
-                    ? WidgetsLocalizations.of(context).reorderItemUp
-                    : WidgetsLocalizations.of(context).reorderItemDown,
-                icon: Icon(
-                  delta < 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                ),
-                onPressed: () => save((x) {
-                  final List cards = x['cards'];
-                  final old = cards.indexOf(id);
-                  cards.removeAt(old);
-                  cards.insert(old + delta, id);
-                }),
-              ),
-        ]),
+        heading(l.preview),
+        if (active.isEmpty)
+          Text(l.empty)
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final id in active) Chip(label: Text(titles[id]))],
+          ),
       ]),
-    btn(
-      l.reset,
-      () => save(
-        (x) => x
-          ..['cards'] = [0, 1, 2, 3]
-          ..['hidden'] = []
-          ..['pins'] = []
-          ..remove('familyPin'),
+      familyPriority(),
+      for (final (index, id) in (d['cards'] as List).cast<int>().indexed)
+        panel([
+          toggle(
+            titles[id],
+            !d['hidden'].contains(id),
+            (v) =>
+                save((x) => v ? x['hidden'].remove(id) : x['hidden'].add(id)),
+          ),
+          row([
+            for (final delta in [-1, 1])
+              if (index + delta >= 0 && index + delta < d['cards'].length)
+                IconButton.outlined(
+                  tooltip: delta < 0
+                      ? WidgetsLocalizations.of(context).reorderItemUp
+                      : WidgetsLocalizations.of(context).reorderItemDown,
+                  icon: Icon(
+                    delta < 0 ? Icons.arrow_upward : Icons.arrow_downward,
+                  ),
+                  onPressed: () => save((x) {
+                    final List cards = x['cards'];
+                    final old = cards.indexOf(id);
+                    cards.removeAt(old);
+                    cards.insert(old + delta, id);
+                  }),
+                ),
+          ]),
+        ]),
+      btn(
+        l.reset,
+        () => save(
+          (x) => x
+            ..['cards'] = [0, 1, 2, 3]
+            ..['hidden'] = []
+            ..['pins'] = []
+            ..remove('familyPin'),
+        ),
       ),
-    ),
-  ];
+    ];
+  }
+
   bool get paused => (d['pause'] ?? 0) > now.millisecondsSinceEpoch;
   List<Widget> dashboard() {
     final entries = agenda

@@ -214,5 +214,18 @@
   "searchJournal": "प्रविष्टियां खोजें",
   "starterWalk": "सुबह की सैर",
   "starterRead": "15 मिनट पढ़ें",
-  "starterFamily": "परिवार को कॉल करें"
+  "starterFamily": "परिवार को कॉल करें",
+  "createCircle": "सर्कल बनाएं",
+  "circlePurpose": "उद्देश्य",
+  "invite": "निमंत्रण",
+  "members": "सदस्य",
+  "report": "सुरक्षा नियंत्रण",
+  "block": "ब्लॉक करें",
+  "leave": "छोड़ें",
+  "account": "खाता",
+  "signIn": "साइन इन करें",
+  "plus": "सदस्यता",
+  "offlineSync": "ऑफ़लाइन कतार • सिंक सर्वर कनेक्ट नहीं है",
+  "accept": "स्वीकार करें",
+  "decline": "अस्वीकार करें"
 }

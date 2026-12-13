@@ -652,4 +652,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get starterFamily => 'Call family';
+
+  @override
+  String get createCircle => 'Create circle';
+
+  @override
+  String get circlePurpose => 'Purpose';
+
+  @override
+  String get invite => 'Invitation';
+
+  @override
+  String get members => 'Members';
+
+  @override
+  String get report => 'Safety controls';
+
+  @override
+  String get block => 'Block';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get plus => 'Membership';
+
+  @override
+  String get offlineSync => 'Offline queue • Sync server not connected';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get decline => 'Decline';
 }

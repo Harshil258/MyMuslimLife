@@ -1387,6 +1387,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call family'**
   String get starterFamily;
+
+  /// No description provided for @createCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create circle'**
+  String get createCircle;
+
+  /// No description provided for @circlePurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get circlePurpose;
+
+  /// No description provided for @invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation'**
+  String get invite;
+
+  /// No description provided for @members.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get members;
+
+  /// No description provided for @report.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety controls'**
+  String get report;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @plus.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership'**
+  String get plus;
+
+  /// No description provided for @offlineSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline queue • Sync server not connected'**
+  String get offlineSync;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

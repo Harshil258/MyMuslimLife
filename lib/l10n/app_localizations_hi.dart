@@ -652,4 +652,43 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get starterFamily => 'परिवार को कॉल करें';
+
+  @override
+  String get createCircle => 'सर्कल बनाएं';
+
+  @override
+  String get circlePurpose => 'उद्देश्य';
+
+  @override
+  String get invite => 'निमंत्रण';
+
+  @override
+  String get members => 'सदस्य';
+
+  @override
+  String get report => 'सुरक्षा नियंत्रण';
+
+  @override
+  String get block => 'ब्लॉक करें';
+
+  @override
+  String get leave => 'छोड़ें';
+
+  @override
+  String get account => 'खाता';
+
+  @override
+  String get signIn => 'साइन इन करें';
+
+  @override
+  String get plus => 'सदस्यता';
+
+  @override
+  String get offlineSync => 'ऑफ़लाइन कतार • सिंक सर्वर कनेक्ट नहीं है';
+
+  @override
+  String get accept => 'स्वीकार करें';
+
+  @override
+  String get decline => 'अस्वीकार करें';
 }

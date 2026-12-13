@@ -652,4 +652,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get starterFamily => 'اتصال بالعائلة';
+
+  @override
+  String get createCircle => 'إنشاء حلقة';
+
+  @override
+  String get circlePurpose => 'الغرض';
+
+  @override
+  String get invite => 'دعوة';
+
+  @override
+  String get members => 'الأعضاء';
+
+  @override
+  String get report => 'ضوابط الأمان';
+
+  @override
+  String get block => 'حظر';
+
+  @override
+  String get leave => 'مغادرة';
+
+  @override
+  String get account => 'الحساب';
+
+  @override
+  String get signIn => 'تسجيل الدخول';
+
+  @override
+  String get plus => 'العضوية';
+
+  @override
+  String get offlineSync => 'قائمة انتظار محلية • خادم المزامنة غير متصل';
+
+  @override
+  String get accept => 'قبول';
+
+  @override
+  String get decline => 'رفض';
 }

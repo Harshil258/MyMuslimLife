@@ -214,5 +214,18 @@
   "searchJournal": "Search entries",
   "starterWalk": "Morning walk",
   "starterRead": "Read 15 minutes",
-  "starterFamily": "Call family"
+  "starterFamily": "Call family",
+  "createCircle": "Create circle",
+  "circlePurpose": "Purpose",
+  "invite": "Invitation",
+  "members": "Members",
+  "report": "Safety controls",
+  "block": "Block",
+  "leave": "Leave",
+  "account": "Account",
+  "signIn": "Sign in",
+  "plus": "Membership",
+  "offlineSync": "Offline queue • Sync server not connected",
+  "accept": "Accept",
+  "decline": "Decline"
 }

@@ -26,6 +26,7 @@ part 'features/prayer/tools.dart';
 part 'features/prayer/compass.dart';
 part 'features/settings/privacy.dart';
 part 'features/household/family.dart';
+part 'features/household/circles.dart';
 part 'features/space/space.dart';
 
 Future<void> main() async {
@@ -84,6 +85,12 @@ const routes = [
   '/space',
   '/space/journal',
   '/space/quiet',
+  '/circle/new',
+  '/circle/invite',
+  '/circle/report',
+  '/account/sign-in',
+  '/account',
+  '/account/plus',
   '/today/edit',
   '/today/adapt',
   '/plan/review',
@@ -109,7 +116,8 @@ class _App extends ConsumerState<App> {
         return path == '/child/today' ? null : '/child/today';
       if (d['stage'] < 8) return path == '/welcome' ? null : '/welcome';
       if ((!routes.contains(path) &&
-              !path.startsWith('/space/journal/edit/')) ||
+              !path.startsWith('/space/journal/edit/') &&
+              !path.startsWith('/circle/')) ||
           path == '/welcome' ||
           path == '/child/today')
         return paths.first;
@@ -122,6 +130,29 @@ class _App extends ConsumerState<App> {
         path: '/space/journal/edit/:id',
         builder: (c, s) =>
             PageViewLife('/space/journal/edit', itemId: s.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/circle/:id/calendar',
+        builder: (c, s) =>
+            PageViewLife('/circle/calendar', circleId: s.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/circle/:id/lists',
+        builder: (c, s) =>
+            PageViewLife('/circle/lists', circleId: s.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/circle/:id/members',
+        builder: (c, s) =>
+            PageViewLife('/circle/members', circleId: s.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/circle/:id/item/:item',
+        builder: (c, s) => PageViewLife(
+          '/circle/item',
+          circleId: s.pathParameters['id'],
+          itemId: s.pathParameters['item'],
+        ),
       ),
     ],
   );
@@ -207,7 +238,8 @@ class _App extends ConsumerState<App> {
 class PageViewLife extends ConsumerStatefulWidget {
   final String path;
   final String? itemId;
-  const PageViewLife(this.path, {this.itemId, super.key});
+  final String? circleId;
+  const PageViewLife(this.path, {this.itemId, this.circleId, super.key});
   @override
   ConsumerState<PageViewLife> createState() => Home();
 }
@@ -620,6 +652,12 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       l.mySpace,
       l.journal,
       l.quietTimer,
+      l.createCircle,
+      l.invite,
+      l.report,
+      l.signIn,
+      l.account,
+      l.plus,
       l.edit,
       l.adjust,
       l.review,
@@ -645,6 +683,19 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/space/journal' => journalList(),
             '/space/journal/edit' => journalEditor(widget.itemId ?? 'new'),
             '/space/quiet' => quietTimer(),
+            '/circle/new' => createCircle(),
+            '/circle/invite' => circleInvite(),
+            '/circle/report' => circleReport(),
+            '/circle/calendar' => circleCalendar(widget.circleId ?? ''),
+            '/circle/lists' => circleLists(widget.circleId ?? ''),
+            '/circle/members' => circleMembers(widget.circleId ?? ''),
+            '/circle/item' => circleItem(
+              widget.circleId ?? '',
+              widget.itemId ?? '',
+            ),
+            '/account/sign-in' => accountSignIn(),
+            '/account' => accountHub(),
+            '/account/plus' => accountPlus(),
             '/today/edit' => cards(),
             '/today/adapt' => adapt(),
             '/plan/review' => planner(review: true),
@@ -694,9 +745,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                               ),
                             Expanded(
                               child: Text(
-                                path == '/space/journal/edit'
-                                    ? l.journal
-                                    : titles[routes.indexOf(path)],
+                                switch (path) {
+                                  '/space/journal/edit' => l.journal,
+                                  '/circle/calendar' => l.plan,
+                                  '/circle/lists' => l.lists,
+                                  '/circle/members' => l.members,
+                                  '/circle/item' => l.circle,
+                                  _ => titles[routes.indexOf(path)],
+                                },
                                 style: const TextStyle(
                                   fontSize: 38,
                                   fontFamily: "Editorial",
@@ -931,6 +987,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   List<Widget> settings() => [
     Text(l.local),
     if (d['age'] == 'adult') lockSetting(),
+    link(l.account, Icons.account_circle_outlined, () => go('/account')),
     link(l.circle, Icons.groups_outlined, () => go('/circle')),
     link(l.prayer, Icons.mosque_outlined, () => go('/tools/prayer'), source),
     link(

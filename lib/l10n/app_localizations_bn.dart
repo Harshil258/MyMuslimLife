@@ -652,4 +652,43 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get starterFamily => 'পরিবারকে কল করুন';
+
+  @override
+  String get createCircle => 'সার্কেল তৈরি করুন';
+
+  @override
+  String get circlePurpose => 'উদ্দেশ্য';
+
+  @override
+  String get invite => 'আমন্ত্রণ';
+
+  @override
+  String get members => 'সদস্যরা';
+
+  @override
+  String get report => 'সুরক্ষা নিয়ন্ত্রণ';
+
+  @override
+  String get block => 'ব্লک করুন';
+
+  @override
+  String get leave => 'ছেড়ে দিন';
+
+  @override
+  String get account => 'অ্যাকাউন্ট';
+
+  @override
+  String get signIn => 'সাইন ইন';
+
+  @override
+  String get plus => 'সদস্যপদ';
+
+  @override
+  String get offlineSync => 'অফলাইন সারি • সিঙ্ক সার্ভার সংযুক্ত নয়';
+
+  @override
+  String get accept => 'গ্রহণ করুন';
+
+  @override
+  String get decline => 'প্রত্যাখ্যান করুন';
 }

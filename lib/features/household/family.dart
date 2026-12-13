@@ -139,6 +139,7 @@ extension Family on Home {
           ),
         ]),
     ],
+    ...circleHubExtras(),
   ];
   Future<void> childDetail(int index) async {
     final rev = life.revision;

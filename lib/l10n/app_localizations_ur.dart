@@ -652,4 +652,43 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get starterFamily => 'خاندان کو کال کریں';
+
+  @override
+  String get createCircle => 'حلقہ بنائیں';
+
+  @override
+  String get circlePurpose => 'مقصد';
+
+  @override
+  String get invite => 'دعوت نامہ';
+
+  @override
+  String get members => 'اراکین';
+
+  @override
+  String get report => 'حفاظتی کنٹرول';
+
+  @override
+  String get block => 'بلاک کریں';
+
+  @override
+  String get leave => 'چھوڑیں';
+
+  @override
+  String get account => 'اکاؤنٹ';
+
+  @override
+  String get signIn => 'سائن ان';
+
+  @override
+  String get plus => 'رکنیت';
+
+  @override
+  String get offlineSync => 'آف لائن قطار • سنک سرور منسلک نہیں';
+
+  @override
+  String get accept => 'قبول کریں';
+
+  @override
+  String get decline => 'انکار کریں';
 }

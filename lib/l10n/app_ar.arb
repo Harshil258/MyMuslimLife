@@ -214,5 +214,18 @@
   "searchJournal": "بحث في التدوينات",
   "starterWalk": "مشي صباحي",
   "starterRead": "قراءة ١٥ دقيقة",
-  "starterFamily": "اتصال بالعائلة"
+  "starterFamily": "اتصال بالعائلة",
+  "createCircle": "إنشاء حلقة",
+  "circlePurpose": "الغرض",
+  "invite": "دعوة",
+  "members": "الأعضاء",
+  "report": "ضوابط الأمان",
+  "block": "حظر",
+  "leave": "مغادرة",
+  "account": "الحساب",
+  "signIn": "تسجيل الدخول",
+  "plus": "العضوية",
+  "offlineSync": "قائمة انتظار محلية • خادم المزامنة غير متصل",
+  "accept": "قبول",
+  "decline": "رفض"
 }

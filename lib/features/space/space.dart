@@ -303,6 +303,10 @@ class _JournalEditorState extends State<JournalEditor> {
                       const Icon(Icons.lock_outline, size: 18),
                       const SizedBox(width: 8),
                       Expanded(child: Text(widget.dateText)),
+                      Text(
+                        '${bodyController.text.trim().length}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

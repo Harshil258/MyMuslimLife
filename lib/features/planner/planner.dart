@@ -166,7 +166,7 @@ extension Planner on Home {
       ...content,
       if (d['familyPin'] == true)
         link(l.familyPin, Icons.groups_outlined, () => go('/circle')),
-      if ([0, 1, 2, 5].any(pinned))
+      if ([0, 1, 2, 5, 6, 7].any(pinned))
         tiles([
           for (final (i, item) in toolItems.indexed)
             if (i != 3 && i != 4 && pinned(i))
@@ -263,7 +263,17 @@ extension Planner on Home {
         for (final e in es) taskTile(e),
       ] else ...[
         calendarHeader(),
-        ...timeline(es),
+        if (es.isNotEmpty)
+          choices(
+            [l.all, l.work, l.personal, l.home, l.study],
+            planCategory == null ? 0 : planCategory! + 1,
+            (i) => setPlanCategory(i == 0 ? null : i - 1),
+          ),
+        ...timeline(
+          planCategory == null
+              ? es
+              : es.where((e) => e.task['category'] == planCategory).toList(),
+        ),
         if (d['age'] == 'adult')
           link(l.ics, Icons.event_available, importCalendar),
         link(l.review, Icons.history, () => go('/plan/review')),

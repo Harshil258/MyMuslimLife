@@ -180,16 +180,33 @@ extension Circles on Home {
                 subtitle: Text(
                   inv['used'] == true ? l.unavailable : l.offlineSync,
                 ),
-                trailing: IconButton(
-                  tooltip: l.remove,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => save((x) {
-                    final list = x['circles'] as List;
-                    final target = list.firstWhere((e) => e['id'] == c['id']);
-                    (target['invites'] as List).removeWhere(
-                      (e) => e['token'] == inv['token'],
-                    );
-                  }),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l.copied,
+                      icon: const Icon(Icons.copy_outlined),
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(text: inv['token'] as String? ?? ''),
+                        );
+                        msg(l.copied);
+                      },
+                    ),
+                    IconButton(
+                      tooltip: l.remove,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => save((x) {
+                        final list = x['circles'] as List;
+                        final target = list.firstWhere(
+                          (e) => e['id'] == c['id'],
+                        );
+                        (target['invites'] as List).removeWhere(
+                          (e) => e['token'] == inv['token'],
+                        );
+                      }),
+                    ),
+                  ],
                 ),
               ),
           ],

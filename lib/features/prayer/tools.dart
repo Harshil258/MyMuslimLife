@@ -908,7 +908,7 @@ extension Tools on Home {
                     ),
                     if (target > 0)
                       Text(
-                        '${digits.format(count)} / ${digits.format(target)}',
+                        '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
                       ),
                     const SizedBox(height: 6),
                     Text(l.tasbihCount, textAlign: TextAlign.center),

@@ -167,8 +167,15 @@ extension Family on Home {
   List<Widget> familyChild() {
     final kid = d['kids'][d['kid']];
     final List items = kid['items'];
+    final doneCount = items.where((a) => a['done'] == true).length;
+    final digits = NumberFormat.decimalPattern(lang);
     return [
       heading(kid['name']),
+      if (items.isNotEmpty)
+        panel([
+          Text('${digits.format(doneCount)} / ${digits.format(items.length)}'),
+          LinearProgressIndicator(value: doneCount / items.length),
+        ]),
       for (final (i, item) in items.indexed)
         panel([
           CheckboxListTile(

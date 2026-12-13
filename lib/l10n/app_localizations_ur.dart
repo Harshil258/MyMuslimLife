@@ -643,4 +643,13 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get searchJournal => 'تحریریں تلاش کریں';
+
+  @override
+  String get starterWalk => 'صبح کی چہل قدمی';
+
+  @override
+  String get starterRead => '15 منٹ مطالعہ';
+
+  @override
+  String get starterFamily => 'خاندان کو کال کریں';
 }

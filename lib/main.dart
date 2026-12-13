@@ -901,7 +901,20 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
         4 => [location()],
         5 => [style()],
         6 => [notifications()],
-        _ => [btn(l.add, () => editor(first: true))],
+        _ => [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in [l.starterWalk, l.starterRead, l.starterFamily])
+                ActionChip(
+                  label: Text(s),
+                  onPressed: () => editor(first: true, initialTitle: s),
+                ),
+            ],
+          ),
+          btn(l.add, () => editor(first: true)),
+        ],
       },
       if (stage != 2)
         btn(

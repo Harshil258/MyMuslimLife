@@ -643,4 +643,13 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get searchJournal => 'লেখা খুঁজুন';
+
+  @override
+  String get starterWalk => 'সকালের হাঁটা';
+
+  @override
+  String get starterRead => '১৫ মিনিট পড়া';
+
+  @override
+  String get starterFamily => 'পরিবারকে কল করুন';
 }

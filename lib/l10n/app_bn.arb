@@ -211,5 +211,8 @@
   "breatheIn": "শ্বাস নিন",
   "breatheOut": "শ্বাস ছাড়ুন",
   "entryText": "লেখা",
-  "searchJournal": "লেখা খুঁজুন"
+  "searchJournal": "লেখা খুঁজুন",
+  "starterWalk": "সকালের হাঁটা",
+  "starterRead": "১৫ মিনিট পড়া",
+  "starterFamily": "পরিবারকে কল করুন"
 }

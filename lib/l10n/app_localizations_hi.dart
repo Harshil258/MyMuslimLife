@@ -643,4 +643,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get searchJournal => 'प्रविष्टियां खोजें';
+
+  @override
+  String get starterWalk => 'सुबह की सैर';
+
+  @override
+  String get starterRead => '15 मिनट पढ़ें';
+
+  @override
+  String get starterFamily => 'परिवार को कॉल करें';
 }

@@ -643,4 +643,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchJournal => 'بحث في التدوينات';
+
+  @override
+  String get starterWalk => 'مشي صباحي';
+
+  @override
+  String get starterRead => 'قراءة ١٥ دقيقة';
+
+  @override
+  String get starterFamily => 'اتصال بالعائلة';
 }

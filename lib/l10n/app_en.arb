@@ -211,5 +211,8 @@
   "breatheIn": "Breathe in",
   "breatheOut": "Breathe out",
   "entryText": "Entry",
-  "searchJournal": "Search entries"
+  "searchJournal": "Search entries",
+  "starterWalk": "Morning walk",
+  "starterRead": "Read 15 minutes",
+  "starterFamily": "Call family"
 }

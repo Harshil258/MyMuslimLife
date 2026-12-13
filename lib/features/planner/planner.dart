@@ -414,13 +414,14 @@ extension Planner on Home {
     bool future = false,
     bool first = false,
     int? meal,
+    String? initialTitle,
   }) async {
     final rev = life.revision;
     final Data t = {
       'id': const Uuid().v4(),
       'category': 0,
       'kind': 0,
-      'title': meal == null ? '' : names[meal],
+      'title': initialTitle ?? (meal == null ? '' : names[meal]),
       'mode': meal == null ? 0 : 2,
       'date': iso(day),
       'minutes': now.hour * 60 + now.minute,

@@ -211,5 +211,8 @@
   "breatheIn": "شهيق",
   "breatheOut": "زفير",
   "entryText": "النص",
-  "searchJournal": "بحث في التدوينات"
+  "searchJournal": "بحث في التدوينات",
+  "starterWalk": "مشي صباحي",
+  "starterRead": "قراءة ١٥ دقيقة",
+  "starterFamily": "اتصال بالعائلة"
 }

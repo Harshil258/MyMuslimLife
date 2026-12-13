@@ -643,4 +643,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchJournal => 'Search entries';
+
+  @override
+  String get starterWalk => 'Morning walk';
+
+  @override
+  String get starterRead => 'Read 15 minutes';
+
+  @override
+  String get starterFamily => 'Call family';
 }

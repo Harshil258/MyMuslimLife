@@ -1369,6 +1369,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search entries'**
   String get searchJournal;
+
+  /// No description provided for @starterWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning walk'**
+  String get starterWalk;
+
+  /// No description provided for @starterRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read 15 minutes'**
+  String get starterRead;
+
+  /// No description provided for @starterFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Call family'**
+  String get starterFamily;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

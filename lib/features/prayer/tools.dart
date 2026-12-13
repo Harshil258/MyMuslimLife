@@ -614,6 +614,14 @@ extension Tools on Home {
         link(l.city, Icons.location_on_outlined, () async {
           await dialog<void>(l.qibla, (c, _) => location(c));
         }, place),
+        link(
+          l.helpPrivacy,
+          Icons.help_outline,
+          () => dialog<void>(
+            l.qibla,
+            (c, _) => stack([Text(l.confidence), Text(l.manual)]),
+          ),
+        ),
       ]),
     ];
   }

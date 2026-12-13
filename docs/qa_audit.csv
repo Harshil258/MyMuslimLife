@@ -1,0 +1,51 @@
+﻿id,area,phase,priority,precondition,steps,expected,execution_status,Host tests referencing ID (partial evidence only)
+Q01,Prayer,1,P0,Approved profile fixture,Calculate date/city against independent authority,All expected times within reviewer-defined tolerance; source visible,NOT RUN,No explicit host ID
+Q02,Prayer,1,P0,Unreviewed profile,Attempt select and calculate,Unavailable; no schedule or notification fabricated,NOT RUN,"ui_test.dart, domain_test.dart"
+Q03,Prayer,1,P0,Selected mosque schedule,Import valid file; view T02,Calculated start and congregational time separate; source/date displayed,NOT RUN,scheduling_test.dart
+Q04,Prayer,1,P0,High latitude no valid anchor,Open T02 and create relative task,Unresolved state; no guessed time or alarm,NOT RUN,"ui_test.dart, scheduling_test.dart"
+Q05,Prayer,1,P0,Approved different Asr conventions,Change setting; preview,Future prayer anchors update only after confirmation,NOT RUN,No explicit host ID
+Q06,Prayer,1,P0,Tradition-specific reviewed grouping,Enable grouping,All five distinct prayers retained; grouping presentation only,NOT RUN,No explicit host ID
+Q07,Calendar,1,P0,Estimated Hijri date,Apply confirmed regional revision,Show revision and affected Ramadan plans; require preview,NOT RUN,"remaining_test.dart, ui_test.dart"
+Q08,Qibla,1,P0,No magnetometer,Open compass,Manual true bearing plus explanation; no simulated sensor,NOT RUN,scheduling_test.dart
+Q09,Qibla,1,P0,Magnetic interference,Rotate near metal,Show low confidence; calibration help,NOT RUN,No explicit host ID
+Q10,Planner,1,P0,Maghrib 18:30,Save +30m anchor; change to 18:35,19:00 then 19:05; fixed events unchanged,NOT RUN,domain_test.dart
+Q11,Planner,1,P0,Isha 23:50,Create +30m anchor,Next day 00:20; anchor date retained,NOT RUN,"domain_test.dart, scheduling_test.dart"
+Q12,Planner,1,P0,DST gap and overlap,Create wall-clock repeat in London,Explicit ambiguous/nonexistent-time policy; no double notification,NOT RUN,domain_test.dart
+Q13,Planner,1,P0,Fixed event overlaps,Adjust day and reject suggestion,Fixed and rejected changes unchanged,NOT RUN,"domain_test.dart, scheduling_test.dart"
+Q14,Planner,1,P0,Recurring Jan 31,Monthly repeat with last-day policy,Feb resolves to last day; history retained,NOT RUN,domain_test.dart
+Q15,Planner,1,P0,Existing imported event,Import again,No duplicates; source event ID retained,NOT RUN,"ui_test.dart, domain_test.dart"
+Q16,Planner,1,P0,Activity completed,Undo completion,Previous state restored; alarm state coherent,NOT RUN,scheduling_test.dart
+Q17,Planner,1,P0,App killed during save,Relaunch,Atomic transaction; no orphan reminder,NOT RUN,"ui_test.dart, scheduling_test.dart"
+Q18,Notification,1,P0,No permission,Enable prayer reminder,OS prompt only after intent; in-app fallback,NOT RUN,ui_test.dart
+Q19,Notification,1,P0,Exact denied,Set time sensitive alarm,Clearly labeled inexact fallback; no crash,NOT RUN,"ui_test.dart, scheduling_test.dart"
+Q20,Notification,1,P0,Device reboot,Reboot and inspect alarms,Rebuild future eligible alarms; no duplicates,NOT RUN,No explicit host ID
+Q21,Notification,1,P0,Clock/time zone changes,Change time zone and resume,Recalculate; avoid stale notification,NOT RUN,remaining_test.dart
+Q22,Notification,1,P0,Private pause active,Trigger paused reminder,"No alert, restore according to expiry",NOT RUN,"ui_test.dart, scheduling_test.dart"
+Q23,Notification,1,P0,Force stopped,"Force stop, reopen help",Explain OS limitation; rebuild on relaunch,NOT RUN,No explicit host ID
+Q24,Offline,1,P0,Airplane mode fresh profile with bundled city,"Create task, calculate schedule, reopen",All local features persist; no mandatory auth,NOT RUN,No explicit host ID
+Q25,Privacy,1,P0,Shared device,"Switch profiles, lock screen, view recent apps",No private records leaked; neutral preview,NOT RUN,ui_test.dart
+Q26,Privacy,1,P0,Local export,Export nonsensitive then explicitly include private,Explicit scope and confirmation; delete temp files,NOT RUN,"remaining_test.dart, ui_test.dart"
+Q27,Privacy,1,P0,Local reset,Confirm reset,Data/key cleanup and cancel alarms/widgets,NOT RUN,ui_test.dart
+Q28,Child,1,P0,Child profile active,"Try buy, open external URL, enter adult route",Denied by gate; no analytics/network,NOT RUN,ui_test.dart
+Q29,Child,1,P0,Garden enabled,Complete ordinary chore then religious reminder,Only ordinary chore animates; no faith score,NOT RUN,No explicit host ID
+Q30,Accessibility,1,P0,200% text,Onboard and create task in Simple,No clipping; controls reachable,NOT RUN,ui_test.dart
+Q31,Accessibility,1,P0,TalkBack on,"Navigate calendar, toggle task, read prayer",Meaningful labels/order; no color-only state,NOT RUN,No explicit host ID
+Q32,RTL,1,P0,Arabic and Urdu,Open timeline and Qibla,Directional layout mirrored; geographic bearing unchanged,NOT RUN,ui_test.dart
+Q33,Localization,1,P0,Bengali/Hindi,Render dates and mixed text,Native review; no truncated or untranslated key,NOT RUN,No explicit host ID
+Q34,Accessibility,1,P0,No offline voice,Play spoken summary,Explain unavailable; readable text,NOT RUN,No explicit host ID
+Q35,Widgets,1,P0,Private task in timeline,Pin widget and switch profile,No private content; refresh sanitized state,NOT RUN,No explicit host ID
+Q36,Performance,1,P0,Reference low-end device,"Cold launch, warm dashboard, scroll",Measure against agreed budgets; no fabricated pass,NOT RUN,No explicit host ID
+Q37,Focus,1,P0,Timer running,"Background, process kill, resume",Remaining time reconciled with saved end; no duplicated alerts,NOT RUN,ui_test.dart
+Q38,Sync,2,P0,Adult membership revoked,Offline edit then reconnect,Server rejects; clear cache after reconnect; disclose offline limitation,NOT RUN,No explicit host ID
+Q39,Sync,2,P0,Two adults edit same item,Submit both versions,Conflict UI preserves both; no silent loss,NOT RUN,No explicit host ID
+Q40,Sync,2,P0,Retry same operation ID,Submit twice,"One mutation only, identical result",NOT RUN,No explicit host ID
+Q41,Sync,2,P0,Expired invite,Redeem twice or after expiry,Server rejects; no private details,NOT RUN,No explicit host ID
+Q42,Security,2,P0,Nonmember token,Request circle/item by guessed ID,"403/404, no leakage",NOT RUN,No explicit host ID
+Q43,Security,2,P0,Adult admin,Attempt read private worship/journal,No endpoint/storage permission,NOT RUN,No explicit host ID
+Q44,Moderation,2,P0,Blocked member,Attempt new assignment/contact,Enforce block server side; report accepted,NOT RUN,No explicit host ID
+Q45,Billing,2,P0,Refunded subscription,Refresh entitlement and restore,Premium revoked appropriately; core stays free,NOT RUN,No explicit host ID
+Q46,Deletion,2,P0,Account created,Delete in app and external route,Revoke sessions; delete associated data per policy; local choice,NOT RUN,No explicit host ID
+Q47,Security,2,P0,Journal key invalidated,Unlock and attempt recovery,No plaintext fallback; explain export/recovery limits,NOT RUN,No explicit host ID
+Q48,Market,1,P0,Release candidate,Check title and screenshot truth,28 chars; only shipped features; local review,NOT RUN,No explicit host ID
+Q49,Prayer,1,P0,Ramadan fasting mode child/private pause,Activate Ramadan,No automatic fasting alerts or rewards,NOT RUN,"remaining_test.dart, ui_test.dart, scheduling_test.dart"
+Q50,Religious review,1,P0,No reviewer sign-off,Run release gate,Production distribution blocked for unsupported profile,NOT RUN,No explicit host ID

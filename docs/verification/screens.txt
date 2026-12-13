@@ -1,0 +1,3 @@
+00:00 +0: loading /workspace/life/tool/screens.dart
+00:00 +0: Host renders
+00:08 +1: All tests passed!

@@ -1,0 +1,92 @@
+Waiting for another flutter command to release the startup lock...
+00:00 +0: loading /workspace/life/test/compare_test.dart
+00:00 +0: /workspace/life/test/compare_test.dart: (setUpAll)
+00:00 +0: /workspace/life/test/compare_test.dart: Full leap year comparison cannot authorize import
+00:00 +1: /workspace/life/test/compare_test.dart: Partial, identical source and excess deviation fail
+00:00 +2: /workspace/life/test/compare_test.dart: (tearDownAll)
+00:00 +2: loading /workspace/life/test/advanced_test.dart
+00:01 +2: /workspace/life/test/advanced_test.dart: Weekly selection, interval and count do not backfill skipped occurrences
+00:01 +3: /workspace/life/test/advanced_test.dart: Monthly caps and fold choice
+00:01 +4: /workspace/life/test/advanced_test.dart: Shift suggestion spans midnight and avoids fixed events
+00:01 +5: /workspace/life/test/advanced_test.dart: Busy mode hides only the chosen flexible occurrence until expiry
+00:01 +6: /workspace/life/test/advanced_test.dart: Nearby city has a distance limit
+00:01 +7: /workspace/life/test/advanced_test.dart: Quiet hours overnight, focus end and channel preference
+00:01 +8: loading /workspace/life/test/migration_test.dart
+00:02 +8: /workspace/life/test/migration_test.dart: V1 encrypted aggregate migrates once and reloads linked rows atomically
+00:02 +9: /workspace/life/test/migration_test.dart: Missing encrypted records fail closed
+00:03 +10: loading /workspace/life/test/remaining_test.dart
+00:04 +10: /workspace/life/test/remaining_test.dart: P08 later conflicts after preview, exclusions and horizon
+00:04 +11: /workspace/life/test/remaining_test.dart: P08 respects midnight spill, adjacent boundaries and edited scope
+00:04 +12: /workspace/life/test/remaining_test.dart: P07 sparse preview checks third date beyond one year
+00:04 +13: /workspace/life/test/remaining_test.dart: Q49 meal reminders require active mode and source
+00:04 +14: /workspace/life/test/remaining_test.dart: Q21 fixed instant survives crossing two civil dates
+00:04 +15: /workspace/life/test/remaining_test.dart: Q26 task export allowlist excludes secrets and requires adult scope
+00:04 +16: /workspace/life/test/remaining_test.dart: Q07 revisions are isolated by civil month and city
+00:04 +17: /workspace/life/test/remaining_test.dart: Q21 travel rolls reminders back to home time at the boundary
+00:04 +18: /workspace/life/test/remaining_test.dart: Travel discards untrusted timetable and retains appointment instants
+00:04 +19: /workspace/life/test/remaining_test.dart: P07 compare weekly ordinals to independent calendar enumeration
+00:04 +20: /workspace/life/test/remaining_test.dart: P07 skipped occurrence and series end remain independent of completion
+00:04 +21: loading /workspace/life/test/ui_test.dart
+00:06 +21: /workspace/life/test/ui_test.dart: Q17 schema v1, foreign keys and snapshot reopen
+00:06 +22: /workspace/life/test/ui_test.dart: Q30 onboard and create at 200%
+00:12 +23: /workspace/life/test/ui_test.dart: Q32 en compact layout and tools
+00:13 +24: /workspace/life/test/ui_test.dart: Q32 ar compact layout and tools
+00:14 +25: /workspace/life/test/ui_test.dart: Q32 hi compact layout and tools
+00:15 +26: /workspace/life/test/ui_test.dart: Q32 ur compact layout and tools
+00:16 +27: /workspace/life/test/ui_test.dart: Q32 bn compact layout and tools
+00:17 +28: /workspace/life/test/ui_test.dart: Q28 restricted shell
+00:17 +29: /workspace/life/test/ui_test.dart: Lists add, check and undo
+00:19 +30: /workspace/life/test/ui_test.dart: P10 list counts and reversible item movement
+00:19 +31: /workspace/life/test/ui_test.dart: S02 device locale and S09 redacted diagnostics
+00:21 +32: /workspace/life/test/ui_test.dart: Q37 focus start pause reset
+00:22 +33: /workspace/life/test/ui_test.dart: Q22 pause and restore
+00:22 +34: /workspace/life/test/ui_test.dart: Prayer month respects missing days and opens daily details
+00:23 +35: /workspace/life/test/ui_test.dart: Adult reference lookup needs consent and cancel keeps planner offline
+00:24 +36: /workspace/life/test/ui_test.dart: Reference success shows five prayers and sunrise without changing approved data
+00:25 +37: /workspace/life/test/ui_test.dart: T04 source removal reports affected tasks and preserves entries
+00:26 +38: /workspace/life/test/ui_test.dart: Q02 rejects pasted data and lists five prayers
+00:27 +39: /workspace/life/test/ui_test.dart: Q49 explicit meal opt-in, local calendar adjustment
+00:27 +40: /workspace/life/test/ui_test.dart: Q04 unresolved, complete, undo and delete
+00:29 +41: /workspace/life/test/ui_test.dart: Q28 guardian setup, enter, incorrect PIN and delayed exit
+00:30 +42: /workspace/life/test/ui_test.dart: Q27 theme, city change, reset local data
+00:32 +43: /workspace/life/test/ui_test.dart: T01 pin and unpin Qibla shortcut
+00:32 +44: /workspace/life/test/ui_test.dart: S03 speed reset and S07 filtered city selection
+00:33 +45: /workspace/life/test/ui_test.dart: H02 dashboard moves both ways
+00:34 +46: /workspace/life/test/ui_test.dart: Today cards hidden and restored
+00:34 +47: /workspace/life/test/ui_test.dart: Q15 import a UTC event twice and keep one read-only copy
+00:35 +48: /workspace/life/test/ui_test.dart: Weekly count, category and weekday chips persist
+00:36 +49: /workspace/life/test/ui_test.dart: Discard prompt protects edits and cancels cleanly
+00:36 +50: /workspace/life/test/ui_test.dart: S08 date preview saves style without pinning or sending planner data
+00:37 +51: /workspace/life/test/ui_test.dart: T08 explicit defaults do not schedule unavailable meals
+00:38 +52: /workspace/life/test/ui_test.dart: P04 quick add creates a private list without a task
+00:38 +53: /workspace/life/test/ui_test.dart: P12 review carries selected items only and supports undo
+00:39 +54: /workspace/life/test/ui_test.dart: Busy day can restore an explicitly hidden task
+00:40 +55: /workspace/life/test/ui_test.dart: Calendar month, agenda and non-destructive night shift
+00:41 +56: /workspace/life/test/ui_test.dart: Q25 cold launch shield and denied device authentication
+00:41 +57: /workspace/life/test/ui_test.dart: City lookup never persists raw location, explicit acceptance
+00:42 +58: /workspace/life/test/ui_test.dart: Q19 exact access is optional and denied access retains fallback
+00:43 +59: /workspace/life/test/ui_test.dart: O04 skip resets priorities and family shortcut can be restored
+00:43 +60: /workspace/life/test/ui_test.dart: Q07 local month revision is previewed, scoped and removable
+00:44 +61: /workspace/life/test/ui_test.dart: P03 optional lunar dates in large text agenda
+00:44 +62: /workspace/life/test/ui_test.dart: S05 clear delivered alerts requires confirmation
+00:45 +63: /workspace/life/test/ui_test.dart: Q26 export needs a second confirmation and defaults to titles
+00:45 +64: /workspace/life/test/ui_test.dart: H03 confirm travel and return early from Today
+00:46 +65: /workspace/life/test/ui_test.dart: Q18 denied alerts and Q02 unavailable detail
+00:47 +66: loading /workspace/life/test/domain_test.dart
+00:48 +66: /workspace/life/test/domain_test.dart: Q12 gap advances and overlap defaults early
+00:48 +67: /workspace/life/test/domain_test.dart: Q14 last day
+00:48 +68: /workspace/life/test/domain_test.dart: Q10 Q11 offset and unresolved
+00:48 +69: /workspace/life/test/domain_test.dart: Q13 adjacent, overlap and stale
+00:48 +70: /workspace/life/test/domain_test.dart: Q02 unapproved
+00:48 +71: /workspace/life/test/domain_test.dart: Q15 UTC iCalendar preserves identity and rejects unsupported recurrence
+00:48 +72: loading /workspace/life/test/lookup_test.dart
+00:49 +72: /workspace/life/test/lookup_test.dart: Only city centre, date and Asr option are shared
+00:49 +73: /workspace/life/test/lookup_test.dart: Mismatched, malformed and unordered responses fail closed
+00:49 +74: loading /workspace/life/test/scheduling_test.dart
+00:50 +74: /workspace/life/test/scheduling_test.dart: Q19 exact intent excludes ordinary tasks, quiet hours and children
+00:50 +75: /workspace/life/test/scheduling_test.dart: Q16, Q22, Q49 alarm eligibility and deduplication
+00:50 +76: /workspace/life/test/scheduling_test.dart: Q03, Q04, Q11 synthetic signed-off-list simulation, separate congregation and unresolved
+00:50 +77: /workspace/life/test/scheduling_test.dart: Q13 earliest free slot respects end and preserves appointment
+00:50 +78: /workspace/life/test/scheduling_test.dart: Q08 normalized bearing and arithmetic calendar epoch
+00:50 +79: /workspace/life/test/scheduling_test.dart: Q17 failed mutations are never published
+00:50 +80: All tests passed!

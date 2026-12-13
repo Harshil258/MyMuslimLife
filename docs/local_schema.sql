@@ -1,0 +1,17 @@
+-- Reference SQL for Drift mapping. Not the production migration; encryption adapter required.
+PRAGMA foreign_keys=ON;
+CREATE TABLE profile(id TEXT PRIMARY KEY, age_band TEXT NOT NULL CHECK(age_band IN ('adult','teen','child','unknown')), locale TEXT NOT NULL, style TEXT NOT NULL, private_preview INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE location_profile(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profile(id) ON DELETE CASCADE, city TEXT NOT NULL, latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90), longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180), zone_id TEXT NOT NULL, method_id TEXT);
+CREATE TABLE prayer_method(id TEXT PRIMARY KEY, version TEXT NOT NULL, source TEXT NOT NULL, parameters_json TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1)));
+CREATE TABLE prayer_day(id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES location_profile(id) ON DELETE CASCADE, civil_date TEXT NOT NULL, source_version TEXT NOT NULL, instants_json TEXT NOT NULL, valid INTEGER NOT NULL DEFAULT 0, UNIQUE(location_id,civil_date,source_version));
+CREATE TABLE activity(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profile(id) ON DELETE CASCADE, title TEXT NOT NULL CHECK(length(title)>0), note TEXT, kind TEXT NOT NULL, category TEXT NOT NULL, duration_min INTEGER CHECK(duration_min BETWEEN 5 AND 720), rule_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','completed','postponed','cancelled')), version INTEGER NOT NULL DEFAULT 1, created_utc INTEGER NOT NULL, updated_utc INTEGER NOT NULL);
+CREATE TABLE occurrence(id TEXT PRIMARY KEY, activity_id TEXT NOT NULL REFERENCES activity(id) ON DELETE CASCADE, anchor_date TEXT, zone_id TEXT NOT NULL, start_utc INTEGER, end_utc INTEGER, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, CHECK(end_utc IS NULL OR start_utc IS NOT NULL AND end_utc>=start_utc));
+CREATE INDEX occurrence_time ON occurrence(start_utc,end_utc);
+CREATE TABLE reminder(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profile(id) ON DELETE CASCADE, target_key TEXT NOT NULL, trigger_utc INTEGER, channel TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, UNIQUE(profile_id,target_key,channel));
+CREATE TABLE day_mode(profile_id TEXT PRIMARY KEY REFERENCES profile(id) ON DELETE CASCADE, mode TEXT NOT NULL, expires_utc INTEGER, diff_json TEXT NOT NULL);
+CREATE TABLE local_list(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profile(id) ON DELETE CASCADE, title TEXT NOT NULL);
+CREATE TABLE local_list_item(id TEXT PRIMARY KEY, list_id TEXT NOT NULL REFERENCES local_list(id) ON DELETE CASCADE, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL);
+-- Encrypted payloads only. Keys kept outside database. Exclude from backup/sync.
+CREATE TABLE private_record(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profile(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('worship','journal')), ciphertext BLOB NOT NULL, nonce BLOB NOT NULL, key_version INTEGER NOT NULL);
+-- Phase 2 explicitly shared operations only; never insert private record payloads.
+CREATE TABLE sync_outbox(op_id TEXT PRIMARY KEY, circle_id TEXT NOT NULL, item_id TEXT NOT NULL, expected_version INTEGER NOT NULL, payload_json TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','accepted','conflict','rejected')), retry_count INTEGER NOT NULL DEFAULT 0);

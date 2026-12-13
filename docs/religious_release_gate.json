@@ -1,0 +1,41 @@
+{
+  "status": "BLOCKED_PENDING_REVIEW",
+  "productionDefault": "no fabricated calculations; allow reviewed import only",
+  "requiredProfiles": [
+    "India candidate",
+    "Bangladesh candidate",
+    "Saudi candidate",
+    "High latitude candidate",
+    "Tradition-specific candidate"
+  ],
+  "profileSchema": {
+    "id": "string",
+    "version": "string",
+    "authoritySourceUrl": "string",
+    "reviewer": "approved named reviewer recorded by owner",
+    "reviewDate": "ISO date",
+    "parameters": {
+      "fajrAngle": "number or reviewed rule",
+      "ishaAngleOrInterval": "reviewed rule",
+      "asrRule": "reviewed rule",
+      "maghribRule": "reviewed rule",
+      "highLatitudeRule": "reviewed rule",
+      "offsets": "per prayer"
+    },
+    "fixtures": "independent reference dataset path",
+    "toleranceMinutes": "reviewer defined",
+    "approval": "pending/approved/rejected"
+  },
+  "fixtureRequirements": [
+    "date and city coordinates, IANA zone, method version",
+    "five prayer times and source",
+    "DST, high latitude, Ramadan, boundary dates",
+    "source license and independent reviewer sign-off"
+  ],
+  "syntheticExamplesOnly": {
+    "maghrib": "18:30",
+    "offsetMinutes": 30,
+    "expectedTask": "19:00",
+    "notice": "Not actual prayer timings; unit-test scheduling only"
+  }
+}

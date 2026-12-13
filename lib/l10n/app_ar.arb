@@ -197,5 +197,19 @@
   "target": "الهدف",
   "noTarget": "بلا هدف",
   "haptics": "الاهتزاز عند الضغط",
-  "resetConfirm": "إعادة العداد إلى الصفر؟"
+  "resetConfirm": "إعادة العداد إلى الصفر؟",
+  "mySpace": "مساحتي",
+  "checkIn": "تسجيل حال خاص",
+  "steady": "متزن",
+  "calm": "هادئ",
+  "tired": "متعب",
+  "grateful": "شاكر",
+  "journal": "مفكرة خاصة",
+  "journalEmpty": "لا توجد تدوينات بعد",
+  "journalHint": "اكتب بخصوصية على هذا الجهاز. التدوينات مشفرة ومستبعدة من التصدير.",
+  "quietTimer": "مؤقت الهدوء",
+  "breatheIn": "شهيق",
+  "breatheOut": "زفير",
+  "entryText": "النص",
+  "searchJournal": "بحث في التدوينات"
 }

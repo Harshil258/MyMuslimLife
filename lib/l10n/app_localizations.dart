@@ -1285,6 +1285,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset counter to zero?'**
   String get resetConfirm;
+
+  /// No description provided for @mySpace.
+  ///
+  /// In en, this message translates to:
+  /// **'My space'**
+  String get mySpace;
+
+  /// No description provided for @checkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Private check-in'**
+  String get checkIn;
+
+  /// No description provided for @steady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get steady;
+
+  /// No description provided for @calm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get calm;
+
+  /// No description provided for @tired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tired'**
+  String get tired;
+
+  /// No description provided for @grateful.
+  ///
+  /// In en, this message translates to:
+  /// **'Grateful'**
+  String get grateful;
+
+  /// No description provided for @journal.
+  ///
+  /// In en, this message translates to:
+  /// **'Private journal'**
+  String get journal;
+
+  /// No description provided for @journalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet'**
+  String get journalEmpty;
+
+  /// No description provided for @journalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write privately on this device. Entries are encrypted and excluded from exports.'**
+  String get journalHint;
+
+  /// No description provided for @quietTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet timer'**
+  String get quietTimer;
+
+  /// No description provided for @breatheIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe in'**
+  String get breatheIn;
+
+  /// No description provided for @breatheOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe out'**
+  String get breatheOut;
+
+  /// No description provided for @entryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get entryText;
+
+  /// No description provided for @searchJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Search entries'**
+  String get searchJournal;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

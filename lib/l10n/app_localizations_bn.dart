@@ -601,4 +601,46 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get resetConfirm => 'গণক শূন্যে রিসেট করবেন?';
+
+  @override
+  String get mySpace => 'আমার স্থান';
+
+  @override
+  String get checkIn => 'ব্যক্তিগত অবস্থা';
+
+  @override
+  String get steady => 'স্থির';
+
+  @override
+  String get calm => 'শান্ত';
+
+  @override
+  String get tired => 'ক্লান্ত';
+
+  @override
+  String get grateful => 'কৃতজ্ঞ';
+
+  @override
+  String get journal => 'ব্যক্তিগত ডায়েরি';
+
+  @override
+  String get journalEmpty => 'এখনও কোনো লেখা নেই';
+
+  @override
+  String get journalHint => 'এই ডিভাইসে ব্যক্তিগতভাবে লিখুন। লেখাগুলো এনক্রিপ্টেড এবং রপ্তানির বাইরে।';
+
+  @override
+  String get quietTimer => 'নীরব টাইমার';
+
+  @override
+  String get breatheIn => 'শ্বাস নিন';
+
+  @override
+  String get breatheOut => 'শ্বাস ছাড়ুন';
+
+  @override
+  String get entryText => 'লেখা';
+
+  @override
+  String get searchJournal => 'লেখা খুঁজুন';
 }

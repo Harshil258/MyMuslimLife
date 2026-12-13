@@ -601,4 +601,46 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resetConfirm => 'काउंटर शून्य पर रीसेट करें?';
+
+  @override
+  String get mySpace => 'मेरा स्थान';
+
+  @override
+  String get checkIn => 'निजी स्थिति';
+
+  @override
+  String get steady => 'स्थिर';
+
+  @override
+  String get calm => 'शांत';
+
+  @override
+  String get tired => 'थका हुआ';
+
+  @override
+  String get grateful => 'आभारी';
+
+  @override
+  String get journal => 'निजी डायरी';
+
+  @override
+  String get journalEmpty => 'अभी कोई प्रविष्टि नहीं';
+
+  @override
+  String get journalHint => 'इस डिवाइस पर निजी रूप से लिखें। प्रविष्टियां एन्क्रिप्टेड हैं और निर्यात से बाहर हैं।';
+
+  @override
+  String get quietTimer => 'शांत टाइमर';
+
+  @override
+  String get breatheIn => 'सांस अंदर लें';
+
+  @override
+  String get breatheOut => 'सांस बाहर छोड़ें';
+
+  @override
+  String get entryText => 'लेख';
+
+  @override
+  String get searchJournal => 'प्रविष्टियां खोजें';
 }

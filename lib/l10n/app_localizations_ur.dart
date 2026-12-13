@@ -601,4 +601,46 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get resetConfirm => 'کاؤنٹر صفر پر ری سیٹ کریں؟';
+
+  @override
+  String get mySpace => 'میری جگہ';
+
+  @override
+  String get checkIn => 'نجی کیفیت';
+
+  @override
+  String get steady => 'متوازن';
+
+  @override
+  String get calm => 'پرسکون';
+
+  @override
+  String get tired => 'تھکا ہوا';
+
+  @override
+  String get grateful => 'شکر گزار';
+
+  @override
+  String get journal => 'نجی ڈائری';
+
+  @override
+  String get journalEmpty => 'ابھی کوئی تحریر نہیں';
+
+  @override
+  String get journalHint => 'اس آلے پر نجی طور پر لکھیں۔ تحریریں خفیہ ہیں اور برآمد سے باہر ہیں۔';
+
+  @override
+  String get quietTimer => 'پرسکون ٹائمر';
+
+  @override
+  String get breatheIn => 'سانس اندر لیں';
+
+  @override
+  String get breatheOut => 'سانس باہر چھوڑیں';
+
+  @override
+  String get entryText => 'تحریر';
+
+  @override
+  String get searchJournal => 'تحریریں تلاش کریں';
 }

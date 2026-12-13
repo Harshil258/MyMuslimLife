@@ -26,6 +26,7 @@ part 'features/prayer/tools.dart';
 part 'features/prayer/compass.dart';
 part 'features/settings/privacy.dart';
 part 'features/household/family.dart';
+part 'features/space/space.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,6 +81,9 @@ const routes = [
   '/tools/hijri',
   '/tools/ramadan',
   '/tools/tasbih',
+  '/space',
+  '/space/journal',
+  '/space/quiet',
   '/today/edit',
   '/today/adapt',
   '/plan/review',
@@ -104,7 +108,8 @@ class _App extends ConsumerState<App> {
       if (d['kid'] != null)
         return path == '/child/today' ? null : '/child/today';
       if (d['stage'] < 8) return path == '/welcome' ? null : '/welcome';
-      if (!routes.contains(path) ||
+      if ((!routes.contains(path) &&
+              !path.startsWith('/space/journal/edit/')) ||
           path == '/welcome' ||
           path == '/child/today')
         return paths.first;
@@ -113,6 +118,11 @@ class _App extends ConsumerState<App> {
     routes: [
       for (final path in routes)
         GoRoute(path: path, builder: (c, s) => PageViewLife(path)),
+      GoRoute(
+        path: '/space/journal/edit/:id',
+        builder: (c, s) =>
+            PageViewLife('/space/journal/edit', itemId: s.pathParameters['id']),
+      ),
     ],
   );
   @override
@@ -196,7 +206,8 @@ class _App extends ConsumerState<App> {
 
 class PageViewLife extends ConsumerStatefulWidget {
   final String path;
-  const PageViewLife(this.path, {super.key});
+  final String? itemId;
+  const PageViewLife(this.path, {this.itemId, super.key});
   @override
   ConsumerState<PageViewLife> createState() => Home();
 }
@@ -209,6 +220,8 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   DateTime get today => civil(now);
   bool authPending = false;
   final List<int> tasbihUndo = [];
+  final journalSearch = TextEditingController();
+  void setJournalQuery(String _) => setState(() {});
   DateTime? selected;
   int calendarView = 1;
   void switchCalendar(int i) => setState(() => calendarView = i);
@@ -259,6 +272,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    journalSearch.dispose();
     WidgetsBinding.instance.removeObserver(this);
     ticker.cancel();
     super.dispose();
@@ -603,6 +617,9 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       l.calendar,
       l.ramadan,
       l.tasbih,
+      l.mySpace,
+      l.journal,
+      l.quietTimer,
       l.edit,
       l.adjust,
       l.review,
@@ -624,6 +641,10 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/tools/hijri' => calendar(false),
             '/tools/ramadan' => calendar(true),
             '/tools/tasbih' => tasbih(),
+            '/space' => space(),
+            '/space/journal' => journalList(),
+            '/space/journal/edit' => journalEditor(widget.itemId ?? 'new'),
+            '/space/quiet' => quietTimer(),
             '/today/edit' => cards(),
             '/today/adapt' => adapt(),
             '/plan/review' => planner(review: true),
@@ -673,7 +694,9 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                               ),
                             Expanded(
                               child: Text(
-                                titles[routes.indexOf(path)],
+                                path == '/space/journal/edit'
+                                    ? l.journal
+                                    : titles[routes.indexOf(path)],
                                 style: const TextStyle(
                                   fontSize: 38,
                                   fontFamily: "Editorial",

@@ -601,4 +601,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resetConfirm => 'إعادة العداد إلى الصفر؟';
+
+  @override
+  String get mySpace => 'مساحتي';
+
+  @override
+  String get checkIn => 'تسجيل حال خاص';
+
+  @override
+  String get steady => 'متزن';
+
+  @override
+  String get calm => 'هادئ';
+
+  @override
+  String get tired => 'متعب';
+
+  @override
+  String get grateful => 'شاكر';
+
+  @override
+  String get journal => 'مفكرة خاصة';
+
+  @override
+  String get journalEmpty => 'لا توجد تدوينات بعد';
+
+  @override
+  String get journalHint => 'اكتب بخصوصية على هذا الجهاز. التدوينات مشفرة ومستبعدة من التصدير.';
+
+  @override
+  String get quietTimer => 'مؤقت الهدوء';
+
+  @override
+  String get breatheIn => 'شهيق';
+
+  @override
+  String get breatheOut => 'زفير';
+
+  @override
+  String get entryText => 'النص';
+
+  @override
+  String get searchJournal => 'بحث في التدوينات';
 }

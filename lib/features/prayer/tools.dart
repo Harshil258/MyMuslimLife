@@ -160,6 +160,7 @@ extension Tools on Home {
     (l.focus, Icons.timer_outlined, '/plan/focus'),
     (l.lists, Icons.checklist, '/plan/lists'),
     (l.tasbih, Icons.touch_app_outlined, '/tools/tasbih'),
+    (l.mySpace, Icons.spa_outlined, '/space'),
     (l.settings, Icons.settings_outlined, '/settings'),
   ];
   bool pinned(int i) => i == 3 || i == 4

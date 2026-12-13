@@ -59,7 +59,7 @@ class Vault extends GeneratedDatabase {
   // The encrypted manifest authenticates the ordering and exact ciphertext of
   // each row. Neither task identifiers nor record types are plaintext indices.
   final _cache = <String, (String, String, String)>{};
-  static const groups = ['tasks', 'lists', 'kids'];
+  static const groups = ['tasks', 'lists', 'kids', 'journal'];
   Future<Data?> load() async {
     final bytes = await read();
     if (bytes == null) return null;
@@ -79,7 +79,7 @@ class Vault extends GeneratedDatabase {
     };
     for (final group in groups) {
       final rows = <dynamic>[];
-      for (final ref in root[group]) {
+      for (final ref in (root[group] as List? ?? const [])) {
         final String id = ref['key'];
         final bytes = byId.remove(id);
         if (bytes == null || sha256.convert(bytes).toString() != ref['digest'])
@@ -102,7 +102,9 @@ class Vault extends GeneratedDatabase {
   }
 
   String _index(String group, int i, Data row) =>
-      group == 'tasks' ? 'task/${row['id']}' : '$group/$i';
+      group == 'tasks' || group == 'journal'
+      ? '$group/${row['id']}'
+      : '$group/$i';
   Future<void> persist(Data state) async {
     final header = <String, dynamic>{
       'storageVersion': 2,
@@ -115,7 +117,7 @@ class Vault extends GeneratedDatabase {
     final next = <String, (String, String, String)>{};
     for (final group in groups) {
       final order = <Data>[];
-      for (final (i, value) in (state[group] as List).indexed) {
+      for (final (i, value) in (state[group] as List? ?? const []).indexed) {
         final index = _index(group, i, value);
         if (next.containsKey(index)) throw StateError('Duplicate item');
         final previous = _cache[index];
@@ -180,6 +182,7 @@ Data initial() => {
   'tasks': [],
   'lists': [],
   'kids': [],
+  'journal': [],
   'style': 1,
   'stage': 0,
   'cards': [0, 1, 2, 3],

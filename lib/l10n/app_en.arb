@@ -197,5 +197,19 @@
   "target": "Target",
   "noTarget": "No target",
   "haptics": "Vibration feedback",
-  "resetConfirm": "Reset counter to zero?"
+  "resetConfirm": "Reset counter to zero?",
+  "mySpace": "My space",
+  "checkIn": "Private check-in",
+  "steady": "Steady",
+  "calm": "Calm",
+  "tired": "Tired",
+  "grateful": "Grateful",
+  "journal": "Private journal",
+  "journalEmpty": "No entries yet",
+  "journalHint": "Write privately on this device. Entries are encrypted and excluded from exports.",
+  "quietTimer": "Quiet timer",
+  "breatheIn": "Breathe in",
+  "breatheOut": "Breathe out",
+  "entryText": "Entry",
+  "searchJournal": "Search entries"
 }

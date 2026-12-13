@@ -601,4 +601,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetConfirm => 'Reset counter to zero?';
+
+  @override
+  String get mySpace => 'My space';
+
+  @override
+  String get checkIn => 'Private check-in';
+
+  @override
+  String get steady => 'Steady';
+
+  @override
+  String get calm => 'Calm';
+
+  @override
+  String get tired => 'Tired';
+
+  @override
+  String get grateful => 'Grateful';
+
+  @override
+  String get journal => 'Private journal';
+
+  @override
+  String get journalEmpty => 'No entries yet';
+
+  @override
+  String get journalHint => 'Write privately on this device. Entries are encrypted and excluded from exports.';
+
+  @override
+  String get quietTimer => 'Quiet timer';
+
+  @override
+  String get breatheIn => 'Breathe in';
+
+  @override
+  String get breatheOut => 'Breathe out';
+
+  @override
+  String get entryText => 'Entry';
+
+  @override
+  String get searchJournal => 'Search entries';
 }

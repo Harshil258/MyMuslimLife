@@ -583,4 +583,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripHint => 'Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change.';
+
+  @override
+  String get tasbih => 'Remembrance counter';
+
+  @override
+  String get tasbihCount => 'Tap to count';
+
+  @override
+  String get target => 'Target';
+
+  @override
+  String get noTarget => 'No target';
+
+  @override
+  String get haptics => 'Vibration feedback';
+
+  @override
+  String get resetConfirm => 'Reset counter to zero?';
 }

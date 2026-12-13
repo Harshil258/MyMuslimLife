@@ -1249,6 +1249,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change.'**
   String get tripHint;
+
+  /// No description provided for @tasbih.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembrance counter'**
+  String get tasbih;
+
+  /// No description provided for @tasbihCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to count'**
+  String get tasbihCount;
+
+  /// No description provided for @target.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get target;
+
+  /// No description provided for @noTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No target'**
+  String get noTarget;
+
+  /// No description provided for @haptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration feedback'**
+  String get haptics;
+
+  /// No description provided for @resetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset counter to zero?'**
+  String get resetConfirm;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

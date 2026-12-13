@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'core/lookup.dart';
 import 'package:flutter/services.dart'
-    show EventChannel, Clipboard, ClipboardData;
+    show EventChannel, Clipboard, ClipboardData, HapticFeedback;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -79,6 +79,7 @@ const routes = [
   '/tools/qibla',
   '/tools/hijri',
   '/tools/ramadan',
+  '/tools/tasbih',
   '/today/edit',
   '/today/adapt',
   '/plan/review',
@@ -207,6 +208,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   tz.TZDateTime get now => tz.TZDateTime.from(life.clock(), agenda.zone);
   DateTime get today => civil(now);
   bool authPending = false;
+  final List<int> tasbihUndo = [];
   DateTime? selected;
   int calendarView = 1;
   void switchCalendar(int i) => setState(() => calendarView = i);
@@ -600,6 +602,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       l.qibla,
       l.calendar,
       l.ramadan,
+      l.tasbih,
       l.edit,
       l.adjust,
       l.review,
@@ -620,6 +623,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/tools/qibla' => qibla(),
             '/tools/hijri' => calendar(false),
             '/tools/ramadan' => calendar(true),
+            '/tools/tasbih' => tasbih(),
             '/today/edit' => cards(),
             '/today/adapt' => adapt(),
             '/plan/review' => planner(review: true),

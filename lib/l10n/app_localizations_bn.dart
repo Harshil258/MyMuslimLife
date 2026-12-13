@@ -583,4 +583,22 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get tripHint => 'গন্তব্য ও এখন থেকে সময়কাল বেছে নিন। ভ্রমণ শেষে রিমাইন্ডার আবার বাড়ির সময়ে চলবে। সময় অঞ্চল বদলালে একদিনে দুবার বা কোনো রিমাইন্ডার নাও আসতে পারে।';
+
+  @override
+  String get tasbih => 'তাসবিহ গণক';
+
+  @override
+  String get tasbihCount => 'গণনা করতে ট্যাপ করুন';
+
+  @override
+  String get target => 'লক্ষ্য';
+
+  @override
+  String get noTarget => 'কোনো লক্ষ্য নেই';
+
+  @override
+  String get haptics => 'ভাইব্রেশন ফিডব্যাক';
+
+  @override
+  String get resetConfirm => 'গণক শূন্যে রিসেট করবেন?';
 }

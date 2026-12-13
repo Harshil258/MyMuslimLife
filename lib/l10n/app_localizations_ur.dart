@@ -583,4 +583,22 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get tripHint => 'منزل اور اب سے مدت چنیں۔ سفر کے بعد یاد دہانیاں گھر کے وقت پر واپس آ جائیں گی۔ وقت بدلنے پر ایک دن میں دو بار یا کوئی یاد دہانی نہیں آ سکتی۔';
+
+  @override
+  String get tasbih => 'تسبیح کاؤنٹر';
+
+  @override
+  String get tasbihCount => 'گنتی کے لیے ٹیپ کریں';
+
+  @override
+  String get target => 'ہدف';
+
+  @override
+  String get noTarget => 'کوئی ہدف نہیں';
+
+  @override
+  String get haptics => 'وائبریشن فیڈبیک';
+
+  @override
+  String get resetConfirm => 'کاؤنٹر صفر پر ری سیٹ کریں؟';
 }

@@ -191,5 +191,11 @@
   "privacyInfo": "Your plan and family profiles are encrypted on this device. Reset removes local data. Files you exported stay where you saved them. Child profiles cannot use online lookup or export.",
   "trip": "Temporary trip",
   "backHome": "Return home",
-  "tripHint": "Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change."
+  "tripHint": "Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change.",
+  "tasbih": "Remembrance counter",
+  "tasbihCount": "Tap to count",
+  "target": "Target",
+  "noTarget": "No target",
+  "haptics": "Vibration feedback",
+  "resetConfirm": "Reset counter to zero?"
 }

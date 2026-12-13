@@ -583,4 +583,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tripHint => 'गंतव्य और अभी से अवधि चुनें। यात्रा के बाद रिमाइंडर घर के समय पर लौटेंगे। समय क्षेत्र बदलने पर एक दिन में दो बार या कोई रिमाइंडर नहीं आ सकता।';
+
+  @override
+  String get tasbih => 'तस्बीह काउंटर';
+
+  @override
+  String get tasbihCount => 'गिनने के लिए टैप करें';
+
+  @override
+  String get target => 'लक्ष्य';
+
+  @override
+  String get noTarget => 'कोई लक्ष्य नहीं';
+
+  @override
+  String get haptics => 'वाइब्रेशन फ़ीडबैक';
+
+  @override
+  String get resetConfirm => 'काउंटर शून्य पर रीसेट करें?';
 }

@@ -159,6 +159,7 @@ extension Tools on Home {
     (l.ramadan, Icons.dark_mode_outlined, '/tools/ramadan'),
     (l.focus, Icons.timer_outlined, '/plan/focus'),
     (l.lists, Icons.checklist, '/plan/lists'),
+    (l.tasbih, Icons.touch_app_outlined, '/tools/tasbih'),
     (l.settings, Icons.settings_outlined, '/settings'),
   ];
   bool pinned(int i) => i == 3 || i == 4
@@ -822,6 +823,131 @@ extension Tools on Home {
           btn(l.lists, () => go('/plan/lists')),
         ],
       ],
+    ];
+  }
+
+  List<Widget> tasbih() {
+    final digits = NumberFormat.decimalPattern(lang);
+    final raw = d['tasbih'] as Data?;
+    final count = (raw?['count'] as int?) ?? 0;
+    final target = (raw?['target'] as int?) ?? 33;
+    final haptic = (raw?['haptic'] as bool?) ?? true;
+    const targets = [0, 33, 99, 100];
+    final targetIndex = targets.indexOf(target);
+    Future<void> updateTasbih(
+      int nextCount, {
+      int? nextTarget,
+      bool? nextHaptic,
+    }) => save((x) {
+      final t = Map<String, dynamic>.from((x['tasbih'] as Map?) ?? {});
+      t['count'] = nextCount;
+      t['target'] = nextTarget ?? target;
+      t['haptic'] = nextHaptic ?? haptic;
+      x['tasbih'] = t;
+    });
+
+    return [
+      panel([
+        Center(
+          child: Semantics(
+            button: true,
+            liveRegion: true,
+            label: '${l.tasbihCount}: ${digits.format(count)}',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(110),
+              onTap: () async {
+                tasbihUndo.add(count);
+                if (tasbihUndo.length > 50) tasbihUndo.removeAt(0);
+                final next = count + 1;
+                if (haptic && d['motion'] != true) {
+                  if (target > 0 && next == target) {
+                    HapticFeedback.mediumImpact();
+                  } else {
+                    HapticFeedback.lightImpact();
+                  }
+                }
+                await updateTasbih(next);
+              },
+              child: Container(
+                width: 210,
+                height: 210,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 3,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      digits.format(count),
+                      style: const TextStyle(
+                        fontFamily: 'Editorial',
+                        fontSize: 48,
+                      ),
+                    ),
+                    if (target > 0)
+                      Text(
+                        '${digits.format(count)} / ${digits.format(target)}',
+                      ),
+                    const SizedBox(height: 6),
+                    Text(l.tasbihCount, textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (target > 0)
+          LinearProgressIndicator(value: (count / target).clamp(0.0, 1.0)),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: tasbihUndo.isEmpty
+                    ? null
+                    : () async {
+                        final prev = tasbihUndo.removeLast();
+                        await updateTasbih(prev);
+                      },
+                icon: const Icon(Icons.undo),
+                label: Text(l.undo),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: count == 0
+                    ? null
+                    : () async {
+                        if (!await confirm(l.reset, l.resetConfirm)) return;
+                        tasbihUndo.add(count);
+                        await updateTasbih(0);
+                      },
+                icon: const Icon(Icons.refresh),
+                label: Text(l.reset),
+              ),
+            ),
+          ],
+        ),
+      ]),
+      panel([
+        heading(l.target),
+        choices(
+          [
+            l.noTarget,
+            digits.format(33),
+            digits.format(99),
+            digits.format(100),
+          ],
+          targetIndex < 0 ? 0 : targetIndex,
+          (i) => updateTasbih(count, nextTarget: targets[i]),
+        ),
+        toggle(l.haptics, haptic, (v) => updateTasbih(count, nextHaptic: v)),
+      ]),
     ];
   }
 }

@@ -583,4 +583,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tripHint => 'اختر الوجهة والمدة من الآن. تعود التذكيرات لتوقيت المنزل بعد الرحلة. قد يتكرر التذكير أو يغيب في يوم تغيير المنطقة الزمنية.';
+
+  @override
+  String get tasbih => 'عداد الذكر';
+
+  @override
+  String get tasbihCount => 'اضغط للعد';
+
+  @override
+  String get target => 'الهدف';
+
+  @override
+  String get noTarget => 'بلا هدف';
+
+  @override
+  String get haptics => 'الاهتزاز عند الضغط';
+
+  @override
+  String get resetConfirm => 'إعادة العداد إلى الصفر؟';
 }

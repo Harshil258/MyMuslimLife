@@ -105,6 +105,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get note => 'नोट';
 
   @override
+  String get oneMinute => '1 मिनट';
+
+  @override
+  String get oneHour => '1 घंटा';
+
+  @override
   String get mins => 'मिनट';
 
   @override

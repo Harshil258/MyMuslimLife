@@ -105,6 +105,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get note => 'نوٹ';
 
   @override
+  String get oneMinute => '1 منٹ';
+
+  @override
+  String get oneHour => '1 گھنٹہ';
+
+  @override
   String get mins => 'منٹ';
 
   @override

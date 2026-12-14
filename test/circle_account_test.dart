@@ -17,8 +17,10 @@ void main() {
   initializeTimeZones();
 
   testWidgets('C02-C08 circle outbox flows and A01-A03 account hub', (t) async {
-    t.view.physicalSize = const Size(320, 760);
-    t.view.devicePixelRatio = 1;
+    if (t.binding is! LiveTestWidgetsFlutterBinding) {
+      t.view.physicalSize = const Size(320, 760);
+      t.view.devicePixelRatio = 1;
+    }
     addTearDown(t.view.reset);
 
     final life = Life(

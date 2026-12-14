@@ -32,6 +32,8 @@
   "event": "Event",
   "title": "Title",
   "note": "Note",
+  "oneMinute": "1 Minute",
+  "oneHour": "1 Hour",
   "mins": "Minutes",
   "hours": "Hours",
   "flex": "Flexible",

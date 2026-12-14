@@ -172,7 +172,7 @@ extension Space on Home {
         onSave: (title, body) async {
           final entryId = existing?['id'] as String? ?? const Uuid().v4();
           final dateStr = existing?['date'] as String? ?? iso(today);
-          await save((x) {
+          return save((x) {
             final list = (x['journal'] ??= <dynamic>[]) as List;
             final item = <String, dynamic>{
               'id': entryId,
@@ -188,11 +188,6 @@ extension Space on Home {
               list.add(item);
             }
           });
-          if (mounted) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) context.pop();
-            });
-          }
         },
         onDelete: existing == null
             ? null
@@ -201,18 +196,13 @@ extension Space on Home {
                   l.remove,
                   existing['title'] as String? ?? existing['date'] as String?,
                 )) {
-                  return;
+                  return false;
                 }
-                await save((x) {
+                return save((x) {
                   (x['journal'] as List).removeWhere(
                     (row) => row['id'] == existing['id'],
                   );
                 });
-                if (mounted) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) context.pop();
-                  });
-                }
               },
       ),
     ];
@@ -224,8 +214,8 @@ extension Space on Home {
 class JournalEditor extends StatefulWidget {
   final Data? existing;
   final String dateText;
-  final Future<void> Function(String title, String body) onSave;
-  final Future<void> Function()? onDelete;
+  final Future<bool> Function(String title, String body) onSave;
+  final Future<bool> Function()? onDelete;
 
   const JournalEditor({
     required this.existing,
@@ -247,7 +237,20 @@ class _JournalEditorState extends State<JournalEditor> {
     text: widget.existing?['body'] as String? ?? '',
   );
   bool saving = false;
-  bool saved = false;
+  Future<void> submit(Future<bool> Function() operation) async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      final completed = await operation();
+      if (completed && mounted) {
+        // Let the router apply the repository refresh before closing this page.
+        await WidgetsBinding.instance.endOfFrame;
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) context.pop();
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -266,9 +269,9 @@ class _JournalEditorState extends State<JournalEditor> {
         bodyController.text != initialBody;
 
     return PopScope(
-      canPop: saved || !dirty,
+      canPop: !saving && !dirty,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
+        if (didPop || saving) return;
         final discard = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
@@ -312,12 +315,14 @@ class _JournalEditorState extends State<JournalEditor> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: titleController,
+                    readOnly: saving,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(labelText: l.title),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: bodyController,
+                    readOnly: saving,
                     onChanged: (_) => setState(() {}),
                     minLines: 5,
                     maxLines: 12,
@@ -327,29 +332,18 @@ class _JournalEditorState extends State<JournalEditor> {
                   FilledButton(
                     onPressed: saving || bodyController.text.trim().isEmpty
                         ? null
-                        : () async {
-                            setState(() {
-                              saving = true;
-                              saved = true;
-                            });
-                            try {
-                              await widget.onSave(
-                                titleController.text.trim(),
-                                bodyController.text.trim(),
-                              );
-                            } catch (_) {
-                              if (mounted) setState(() => saved = false);
-                              rethrow;
-                            } finally {
-                              if (mounted) setState(() => saving = false);
-                            }
-                          },
+                        : () => submit(
+                            () => widget.onSave(
+                              titleController.text.trim(),
+                              bodyController.text.trim(),
+                            ),
+                          ),
                     child: Text(l.save),
                   ),
                   if (widget.onDelete != null) ...[
                     const SizedBox(height: 8),
                     OutlinedButton(
-                      onPressed: saving ? null : widget.onDelete,
+                      onPressed: saving ? null : () => submit(widget.onDelete!),
                       child: Text(l.remove),
                     ),
                   ],
@@ -479,7 +473,7 @@ class _QuietTimerState extends State<QuietTimer> {
               children: [
                 for (final p in presets)
                   ChoiceChip(
-                    label: Text('$p ${l.mins}'),
+                    label: Text(p == 1 ? l.oneMinute : '$p ${l.mins}'),
                     selected: minutes == p,
                     onSelected: (_) => selectMinutes(p),
                   ),

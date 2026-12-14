@@ -11,8 +11,10 @@ import 'package:life/main.dart';
 import 'package:timezone/data/latest_all.dart';
 
 Future<void> mount(WidgetTester t, Life life, {double scale = 1}) async {
-  t.view.physicalSize = const Size(320, 760);
-  t.view.devicePixelRatio = 1;
+  if (t.binding is! LiveTestWidgetsFlutterBinding) {
+    t.view.physicalSize = const Size(320, 760);
+    t.view.devicePixelRatio = 1;
+  }
   t.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(() {
     t.view.reset();
@@ -652,8 +654,8 @@ void main() {
     allow = true;
     await tap(t, 'Unlock');
     expect(find.text('Today'), findsWidgets);
+    // Android stops delivering frames while paused. Resume before pumping.
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await t.pump();
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
     expect(find.text('Unlock'), findsOneWidget);

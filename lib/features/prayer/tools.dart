@@ -268,8 +268,9 @@ extension Tools on Home {
                         ? l.unavailable
                         : time(when),
                     style: const TextStyle(
-                      fontFamily: 'Editorial',
-                      fontSize: 33,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      fontSize: 36,
                       height: 1.15,
                     ),
                   ),
@@ -593,7 +594,7 @@ extension Tools on Home {
           borderRadius: BorderRadius.circular(32),
           gradient: const RadialGradient(
             radius: .85,
-            colors: [Color(0xff275d56), Color(0xff0e2c32)],
+            colors: [Color(0xff096688), Color(0xff073655)],
           ),
         ),
         padding: const EdgeInsets.all(22),

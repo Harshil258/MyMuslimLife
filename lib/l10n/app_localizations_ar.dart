@@ -105,6 +105,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get note => 'ملاحظة';
 
   @override
+  String get oneMinute => 'دقيقة واحدة';
+
+  @override
+  String get oneHour => 'ساعة واحدة';
+
+  @override
   String get mins => 'دقائق';
 
   @override

@@ -233,14 +233,19 @@ extension Planner on Home {
       ],
       row([
         for (final hours in [1, 4, 12, 24])
-          btn('$hours ${l.hours}', () async {
-            if (await confirm(l.quiet, '$hours ${l.hours}'))
-              await save(
-                (x) => x['pause'] = now
-                    .add(Duration(hours: hours))
-                    .millisecondsSinceEpoch,
-              );
-          }),
+          Builder(
+            builder: (_) {
+              final label = hours == 1 ? l.oneHour : '$hours ${l.hours}';
+              return btn(label, () async {
+                if (await confirm(l.quiet, label))
+                  await save(
+                    (x) => x['pause'] = now
+                        .add(Duration(hours: hours))
+                        .millisecondsSinceEpoch,
+                  );
+              });
+            },
+          ),
       ]),
     ], 1),
     heading(l.flex),
@@ -914,7 +919,7 @@ extension Planner on Home {
           borderRadius: BorderRadius.circular(32),
           gradient: const RadialGradient(
             radius: .85,
-            colors: [Color(0xff23554d), Color(0xff0d2831)],
+            colors: [Color(0xff096688), Color(0xff073655)],
           ),
         ),
         child: Center(

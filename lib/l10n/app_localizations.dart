@@ -290,6 +290,18 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get note;
 
+  /// No description provided for @oneMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Minute'**
+  String get oneMinute;
+
+  /// No description provided for @oneHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Hour'**
+  String get oneHour;
+
   /// No description provided for @mins.
   ///
   /// In en, this message translates to:

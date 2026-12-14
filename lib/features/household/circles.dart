@@ -82,7 +82,7 @@ extension Circles on Home {
     _CreateCircleForm(
       onCreate: (name, purpose) async {
         final id = const Uuid().v4();
-        await save((x) {
+        final created = await save((x) {
           final list = (x['circles'] ??= <dynamic>[]) as List;
           list.add({
             'id': id,
@@ -97,7 +97,7 @@ extension Circles on Home {
           });
           _queueOutbox(x, id, id, 1, {'type': 'create_circle', 'name': name});
         });
-        if (mounted) go('/circle/$id/members');
+        if (created && mounted) go('/circle/$id/members');
       },
     ),
   ];
@@ -568,7 +568,7 @@ extension Circles on Home {
               child: OutlinedButton(
                 onPressed: () async {
                   if (!await confirm(l.remove, ev['title'] as String?)) return;
-                  await save((x) {
+                  final deleted = await save((x) {
                     final target = (x['circles'] as List).firstWhere(
                       (e) => e['id'] == circleId,
                     );
@@ -579,7 +579,7 @@ extension Circles on Home {
                       'type': 'delete_event',
                     });
                   });
-                  if (mounted) {
+                  if (deleted && mounted) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted) context.pop();
                     });

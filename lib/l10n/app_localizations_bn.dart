@@ -105,6 +105,12 @@ class AppLocalizationsBn extends AppLocalizations {
   String get note => 'নোট';
 
   @override
+  String get oneMinute => '1 মিনিট';
+
+  @override
+  String get oneHour => '1 ঘণ্টা';
+
+  @override
   String get mins => 'মিনিট';
 
   @override

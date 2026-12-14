@@ -7,6 +7,7 @@ import android.security.keystore.*
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.security.KeyStore
@@ -86,7 +87,48 @@ class Wake:BroadcastReceiver(){
         runCatching { if(c.allowed(mode(t)))c.alert(t,mode(t),body) }
     }
 }
-class MainActivity:FlutterActivity(){
+// First show a focusable native window. Waiting for engine libraries in
+// FlutterActivity.onCreate can exhaust Android's input timeout on cold boots.
+class MainActivity : Activity() {
+    private var loading = false
+    private var ready = false
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        setContentView(android.widget.ProgressBar(this), android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.CENTER_HORIZONTAL or android.view.Gravity.BOTTOM
+        ).apply { bottomMargin = (resources.displayMetrics.density * 72).toInt() })
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || isFinishing) return
+        if (ready) {
+            openPlanner()
+        } else if (!loading) {
+            loading = true
+            val loader = io.flutter.FlutterInjector.instance().flutterLoader()
+            loader.startInitialization(applicationContext)
+            val args = io.flutter.embedding.engine.FlutterShellArgs.fromIntent(intent)
+            loader.ensureInitializationCompleteAsync(applicationContext, args.toArray(), Handler(Looper.getMainLooper())) {
+                ready = true
+                if (!isDestroyed && !isFinishing && hasWindowFocus()) openPlanner()
+            }
+        }
+    }
+
+    private fun openPlanner() {
+        startActivity(Intent(this, PlannerActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        })
+        finish()
+    }
+}
+
+class PlannerActivity:FlutterActivity(){
     private var locationReply:MethodChannel.Result?=null
     private var stopLookup:(()->Unit)?=null
     private fun finishLocation(point:android.location.Location?=null){
@@ -155,6 +197,9 @@ class MainActivity:FlutterActivity(){
         c.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,bytes,0,12))
         return String(c.doFinal(bytes,12,bytes.size-12),Charsets.UTF_8)
     }
+    // Let Android draw and focus the window while Flutter prepares its first frame.
+    override fun getRenderMode(): RenderMode = RenderMode.texture
+
     override fun onCreate(state:Bundle?){
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(state)

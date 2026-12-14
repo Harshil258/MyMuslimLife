@@ -19,8 +19,10 @@ void main() {
   testWidgets(
     'T09 remembrance counter increments, undoes, switches target, and resets',
     (t) async {
-      t.view.physicalSize = const Size(320, 760);
-      t.view.devicePixelRatio = 1;
+      if (t.binding is! LiveTestWidgetsFlutterBinding) {
+        t.view.physicalSize = const Size(320, 760);
+        t.view.devicePixelRatio = 1;
+      }
       addTearDown(t.view.reset);
 
       final life = Life(

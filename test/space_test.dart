@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'ui_test.dart' show mount;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life/core/store.dart';
 import 'package:life/main.dart';
@@ -16,26 +16,40 @@ Future<void> _tap(WidgetTester t, String label) async {
 void main() {
   initializeTimeZones();
 
+  testWidgets('Journal protects edits on back and failed saves', (t) async {
+    final life = Life(initial()..['stage'] = 8);
+    await mount(t, life);
+    await _tap(t, 'Tools');
+    await _tap(t, 'My space');
+    await _tap(t, 'Private journal');
+    await _tap(t, 'Add activity');
+    await t.enterText(find.byType(TextField).last, 'Keep this draft');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.pumpAndSettle();
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await _tap(t, 'Cancel');
+    life.writing = true;
+    await _tap(t, 'Save');
+    expect(find.text('Keep this draft'), findsOneWidget);
+    expect(life.data['journal'], isEmpty);
+    life.writing = false;
+    await _tap(t, 'Save');
+    expect(life.data['journal'].single['body'], 'Keep this draft');
+    expect(find.byType(JournalEditor), findsNothing);
+  });
+
   testWidgets(
     'W01-W04 My space check-in, encrypted journal CRUD/search, and quiet timer',
     (t) async {
-      t.view.physicalSize = const Size(320, 760);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-
       final life = Life(
         initial()
           ..['stage'] = 8
           ..['city'] = 'London'
           ..['zone'] = 'Europe/London',
       );
-      await t.pumpWidget(
-        ProviderScope(
-          overrides: [provider.overrideWith((_) => life)],
-          child: const App(),
-        ),
-      );
-      await t.pumpAndSettle();
+      await mount(t, life);
 
       await _tap(t, 'Tools');
       await _tap(t, 'My space');
@@ -85,7 +99,7 @@ void main() {
       await t.pumpAndSettle();
       await _tap(t, 'Quiet timer');
       expect(find.text('03:00'), findsOneWidget);
-      await _tap(t, '1 Minutes');
+      await _tap(t, '1 Minute');
       expect(find.text('01:00'), findsOneWidget);
       expect(find.text('Vibration feedback'), findsOneWidget);
       await t.ensureVisible(find.text('Start').last);

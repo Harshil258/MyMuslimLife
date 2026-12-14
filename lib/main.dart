@@ -31,8 +31,40 @@ part 'features/space/space.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  initializeTimeZones();
+  runApp(
+    const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Color(0xff073950),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.mosque_outlined, size: 64, color: Color(0xff8ae6f5)),
+              SizedBox(height: 18),
+              Text(
+                'My Muslim Life',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 26,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(height: 24),
+              SizedBox(
+                width: 112,
+                child: LinearProgressIndicator(color: Color(0xff8ae6f5)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await WidgetsBinding.instance.endOfFrame;
   try {
+    initializeTimeZones();
     final life = await Life.open();
     runApp(
       ProviderScope(
@@ -63,7 +95,7 @@ Future<void> main() async {
   }
 }
 
-const green = Color(0xff16493f), cream = Color(0xfff8f8f4);
+const green = Color(0xff006b84), cream = Color(0xfff5f9fb);
 const languages = {
   'en': 'English',
   'ar': 'العربية',
@@ -177,9 +209,9 @@ class _App extends ConsumerState<App> {
           seedColor: green,
           brightness: dark ? Brightness.dark : Brightness.light,
         ).copyWith(
-          primary: dark ? const Color(0xffcbe4c7) : green,
-          surface: dark ? const Color(0xff192b26) : Colors.white,
-          onSurface: dark ? const Color(0xfff4f6ef) : const Color(0xff172f2a),
+          primary: dark ? const Color(0xff87e2f4) : green,
+          surface: dark ? const Color(0xff142c39) : Colors.white,
+          onSurface: dark ? const Color(0xfff4f6ef) : const Color(0xff10293a),
         );
     return MaterialApp.router(
       title: 'My Muslim Life: Prayer Times',
@@ -200,21 +232,67 @@ class _App extends ConsumerState<App> {
           elevation: 2,
         ),
         navigationBarTheme: NavigationBarThemeData(
+          height: 72,
+          elevation: 0,
           backgroundColor: scheme.surface,
+          labelTextStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           indicatorColor: dark
-              ? const Color(0xff294339)
-              : const Color(0xffe4ebd8),
+              ? const Color(0xff164354)
+              : const Color(0xffd9f4fa),
         ),
         colorScheme: scheme,
-        scaffoldBackgroundColor: dark ? const Color(0xff101e1b) : cream,
-        inputDecorationTheme: const InputDecorationTheme(
+        scaffoldBackgroundColor: dark ? const Color(0xff091c27) : cream,
+        listTileTheme: ListTileThemeData(
+          iconColor: scheme.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        progressIndicatorTheme: ProgressIndicatorThemeData(
+          color: scheme.primary,
+          linearTrackColor: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: scheme.surface,
+          showDragHandle: true,
+        ),
+        chipTheme: ChipThemeData(
+          shape: const StadiumBorder(),
+          selectedColor: dark
+              ? const Color(0xff164354)
+              : const Color(0xffd9f4fa),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          fillColor: scheme.surface,
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: scheme.outlineVariant),
+            borderRadius: BorderRadius.circular(16),
+          ),
           filled: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
         ),
         filledButtonTheme: const FilledButtonThemeData(
-          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 52))),
+          style: ButtonStyle(
+            textStyle: WidgetStatePropertyAll(
+              TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
+            ),
+            shape: WidgetStatePropertyAll(StadiumBorder()),
+            minimumSize: WidgetStatePropertyAll(Size(48, 52)),
+          ),
         ),
       ),
       builder: (c, w) => MediaQuery(
@@ -402,17 +480,32 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   Color tone(int n) => Color(
     (dark
-        ? [0xff294339, 0xff493f30, 0xff393548, 0xff293e49]
-        : [0xffe4ebd8, 0xfff1e4ce, 0xffe9e4f2, 0xffe3edf2])[n % 4],
+        ? [0xff164354, 0xff493f30, 0xff393548, 0xff293e49]
+        : [0xffd9f4fa, 0xfffff0dc, 0xffeeeaff, 0xffe4efff])[n % 4],
   );
   Widget heading(String s) => Text(
     s,
-    style: const TextStyle(fontFamily: "Editorial", fontSize: 25, height: 1.2),
+    style: const TextStyle(
+      fontWeight: FontWeight.w800,
+      letterSpacing: -.55,
+      fontSize: 22,
+      height: 1.2,
+    ),
   );
   Widget panel(List<Widget> items, [int? tint]) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .065),
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x090d405c),
+          blurRadius: 18,
+          offset: Offset(0, 5),
+        ),
+      ],
       color: tint == null ? Theme.of(context).colorScheme.surface : tone(tint),
     ),
     child: Material(type: MaterialType.transparency, child: stack(items)),
@@ -498,8 +591,16 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
         color: Colors.transparent,
         child: ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(icon),
-          title: Text(label),
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: tone(0),
+            foregroundColor: Theme.of(context).colorScheme.primary,
+            child: Icon(icon, size: 20),
+          ),
+          title: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           subtitle: sub == null ? null : Text(sub),
           onTap: tap,
         ),
@@ -737,93 +838,97 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                   constraints: BoxConstraints(maxWidth: split ? 1100 : 780),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-                    child: stack([
-                      if (!child &&
-                          !welcome &&
-                          routes.indexOf(path) < titles.length)
-                        Row(
-                          children: [
-                            if (!root)
-                              BackButton(
-                                onPressed: () => context.canPop()
-                                    ? context.pop()
-                                    : context.go('/today'),
-                              ),
-                            Expanded(
-                              child: Text(
-                                switch (path) {
-                                  '/space/journal/edit' => l.journal,
-                                  '/circle/calendar' => l.plan,
-                                  '/circle/lists' => l.lists,
-                                  '/circle/members' => l.members,
-                                  '/circle/item' => l.circle,
-                                  _ => titles[routes.indexOf(path)],
-                                },
-                                style: const TextStyle(
-                                  fontSize: 38,
-                                  fontFamily: "Editorial",
-                                  height: 1.12,
+                    child: _Arrival(
+                      key: ValueKey((path, d['stage'])),
+                      child: stack([
+                        if (!child &&
+                            !welcome &&
+                            routes.indexOf(path) < titles.length)
+                          Row(
+                            children: [
+                              if (!root)
+                                BackButton(
+                                  onPressed: () => context.canPop()
+                                      ? Navigator.of(context).maybePop()
+                                      : context.go('/today'),
                                 ),
-                              ),
-                            ),
-                            if (root && index == 1 && calendarView == 2) ...[
-                              IconButton.filled(
-                                tooltip: l.add,
-                                onPressed: () => editor(),
-                                icon: const Icon(Icons.add),
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            if (root)
-                              IconButton.filledTonal(
-                                tooltip: l.settings,
-                                onPressed: () => go('/settings'),
-                                icon: const Icon(Icons.person_outline),
-                                style: IconButton.styleFrom(
-                                  backgroundColor: tone(0),
-                                  minimumSize: const Size(48, 48),
-                                ),
-                              ),
-                          ],
-                        ),
-                      if (split && root)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: panel([
-                                heading(l.weekly),
-                                for (int i = 0; i < 7; i++)
-                                  Builder(
-                                    builder: (_) {
-                                      final v = day.add(
-                                        Duration(days: i - day.weekday + 1),
-                                      );
-                                      return link(
-                                        stamp(v),
-                                        day == v
-                                            ? Icons.check_circle
-                                            : Icons.calendar_today,
-                                        () => choose(v),
-                                        agenda
-                                            .on(v)
-                                            .map((e) => e.task['title'])
-                                            .join(' · '),
-                                      );
-                                    },
+                              Expanded(
+                                child: Text(
+                                  switch (path) {
+                                    '/space/journal/edit' => l.journal,
+                                    '/circle/calendar' => l.plan,
+                                    '/circle/lists' => l.lists,
+                                    '/circle/members' => l.members,
+                                    '/circle/item' => l.circle,
+                                    _ => titles[routes.indexOf(path)],
+                                  },
+                                  style: const TextStyle(
+                                    fontSize: 31,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -.85,
+                                    height: 1.12,
                                   ),
-                              ]),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(child: stack(items)),
-                          ],
-                        )
-                      else
-                        ...items,
-                    ]),
+                                ),
+                              ),
+                              if (root && index == 1 && calendarView == 2) ...[
+                                IconButton.filled(
+                                  tooltip: l.add,
+                                  onPressed: () => editor(),
+                                  icon: const Icon(Icons.add),
+                                  style: IconButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              if (root)
+                                IconButton.filledTonal(
+                                  tooltip: l.settings,
+                                  onPressed: () => go('/settings'),
+                                  icon: const Icon(Icons.person_outline),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: tone(0),
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        if (split && root)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: panel([
+                                  heading(l.weekly),
+                                  for (int i = 0; i < 7; i++)
+                                    Builder(
+                                      builder: (_) {
+                                        final v = day.add(
+                                          Duration(days: i - day.weekday + 1),
+                                        );
+                                        return link(
+                                          stamp(v),
+                                          day == v
+                                              ? Icons.check_circle
+                                              : Icons.calendar_today,
+                                          () => choose(v),
+                                          agenda
+                                              .on(v)
+                                              .map((e) => e.task['title'])
+                                              .join(' · '),
+                                        );
+                                      },
+                                    ),
+                                ]),
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(child: stack(items)),
+                            ],
+                          )
+                        else
+                          ...items,
+                      ]),
+                    ),
                   ),
                 ),
               ),
@@ -839,7 +944,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               child: const Icon(Icons.add),
             )
           : null,
-      bottomNavigationBar: root && !wide
+      bottomNavigationBar: welcome && !child && d['stage'] == 0
+          ? SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: btn(l.next, () => save((x) => x['stage'] = 1)),
+            )
+          : root && !wide
           ? NavigationBar(
               labelBehavior: MediaQuery.textScalerOf(context).scale(14) > 18
                   ? NavigationDestinationLabelBehavior.alwaysHide
@@ -928,7 +1039,11 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       const Center(
         child: Text(
           'My Muslim Life',
-          style: TextStyle(fontSize: 32, fontFamily: 'Editorial'),
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.8,
+          ),
         ),
       ),
       ...switch (stage) {
@@ -978,7 +1093,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           btn(l.add, () => editor(first: true)),
         ],
       },
-      if (stage != 2)
+      if (stage != 0 && stage != 2)
         btn(
           stage == 1
               ? l.guest
@@ -1092,4 +1207,24 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       }
     }),
   ];
+}
+
+class _Arrival extends StatelessWidget {
+  const _Arrival({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      builder: (_, value, content) => Transform.translate(
+        offset: Offset(0, 14 * (1 - value)),
+        child: Opacity(opacity: .65 + .35 * value, child: content),
+      ),
+      child: child,
+    );
+  }
 }

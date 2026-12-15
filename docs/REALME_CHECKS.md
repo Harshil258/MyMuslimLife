@@ -128,3 +128,13 @@ All five tests from integration_test/device_test.dart passed on RMX3085 Android 
 - Read alarm access and diagnostic status. No alarm delivery was tested.
 - Changed the widget date preference and restored its prior value. The home screen widget was not pinned.
 - Verified identical PIN and salt inputs produce the same digest, and a different salt changes it.
+
+## Navigation and shared lists follow-up
+
+On the Realme 8, a manual guest journey reproduced the city list carrying its scroll position into the display settings. At 200% text the four labeled destinations opened their matching pages. The revised integration_test/navigation_test.dart then passed seven tests in 33 seconds on the isolated Android installation.
+
+- City to style and style to notifications both opened at scroll offset zero.
+- In each of English, Arabic, Hindi, Urdu and Bengali, four text targets were visible at 200% and taps reached Plan, Tools, Circle and Today. The tests checked a minimum height of 48 logical pixels.
+- With synthetic shared data, cancelling at member selection preserved the item, saving without a member changed its title, and selecting a member assigned the item. Two edits were queued and completion stayed unchanged. No remote delivery was attempted.
+
+The host suite passed 97 cases. These checks do not cover TalkBack narration or every device form factor.

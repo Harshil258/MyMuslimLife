@@ -184,7 +184,9 @@ extension Circles on Home {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: l.copied,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).copyButtonLabel,
                       icon: const Icon(Icons.copy_outlined),
                       onPressed: () {
                         Clipboard.setData(
@@ -320,55 +322,6 @@ extension Circles on Home {
               subtitle: Text(
                 'v${item['version'] ?? 1}${item['assignee'] != null ? ' · ${item['assignee']}' : ''} · ${l.offlineSync}',
               ),
-              secondary: IconButton(
-                tooltip: l.edit,
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () async {
-                  final nextTitle = await input(
-                    l.title,
-                    item['title'] as String? ?? '',
-                  );
-                  if (nextTitle == null || !mounted) return;
-                  final names = [
-                    for (final m in members) m['name'] as String? ?? '',
-                  ].where((n) => n.isNotEmpty).toList();
-                  var chosenAssignee = item['assignee'] as String?;
-                  if (names.isNotEmpty) {
-                    final picked = await dialog<String>(l.members, (cx, _) {
-                      return stack([
-                        for (final n in names)
-                          link(
-                            n,
-                            Icons.person_outline,
-                            () => Navigator.pop(cx, n),
-                          ),
-                      ]);
-                    });
-                    if (picked != null) chosenAssignee = picked;
-                  }
-                  await save((x) {
-                    final target = (x['circles'] as List).firstWhere(
-                      (e) => e['id'] == circleId,
-                    );
-                    final row = (target['items'] as List)[idx];
-                    row['title'] = nextTitle;
-                    if (chosenAssignee != null)
-                      row['assignee'] = chosenAssignee;
-                    row['version'] = ((row['version'] as int?) ?? 1) + 1;
-                    _queueOutbox(
-                      x,
-                      circleId,
-                      row['id'] as String,
-                      row['version'] as int,
-                      {
-                        'type': 'edit_item',
-                        'title': nextTitle,
-                        'assignee': row['assignee'],
-                      },
-                    );
-                  });
-                },
-              ),
               onChanged: (v) => save((x) {
                 final target = (x['circles'] as List).firstWhere(
                   (e) => e['id'] == circleId,
@@ -384,6 +337,56 @@ extension Circles on Home {
                   {'type': 'toggle_item', 'done': row['done']},
                 );
               }),
+            ),
+            TextButton.icon(
+              label: Text(l.edit),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final nextTitle = await input(
+                  l.title,
+                  item['title'] as String? ?? '',
+                );
+                if (nextTitle == null || !mounted) return;
+                final names = [
+                  for (final m in members) m['name'] as String? ?? '',
+                ].where((n) => n.isNotEmpty).toList();
+                var chosenAssignee = item['assignee'] as String?;
+                if (names.isNotEmpty) {
+                  final picked = await dialog<String>(l.members, (cx, _) {
+                    return stack([
+                      for (final n in names)
+                        link(
+                          n,
+                          Icons.person_outline,
+                          () => Navigator.pop(cx, n),
+                        ),
+                      btn(l.save, () => Navigator.pop(cx, '')),
+                    ]);
+                  });
+                  if (picked == null || !mounted) return;
+                  if (picked.isNotEmpty) chosenAssignee = picked;
+                }
+                await save((x) {
+                  final target = (x['circles'] as List).firstWhere(
+                    (e) => e['id'] == circleId,
+                  );
+                  final row = (target['items'] as List)[idx];
+                  row['title'] = nextTitle;
+                  if (chosenAssignee != null) row['assignee'] = chosenAssignee;
+                  row['version'] = ((row['version'] as int?) ?? 1) + 1;
+                  _queueOutbox(
+                    x,
+                    circleId,
+                    row['id'] as String,
+                    row['version'] as int,
+                    {
+                      'type': 'edit_item',
+                      'title': nextTitle,
+                      'assignee': row['assignee'],
+                    },
+                  );
+                });
+              },
             ),
           ]),
     ];

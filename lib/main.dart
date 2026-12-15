@@ -729,6 +729,68 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       ),
   ]);
   List<String> get tabs => [l.today, l.plan, l.circle, l.tools];
+  Widget largeNavigation(int index) {
+    final labels = tabs;
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.all(6),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .4,
+          ),
+          child: SingleChildScrollView(
+            primary: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final start in [0, 2])
+                  Row(
+                    children: [
+                      for (final i in [start, start + 1])
+                        Expanded(
+                          child: Semantics(
+                            selected: i == index,
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                backgroundColor: i == index ? tone(0) : null,
+                                foregroundColor: i == index
+                                    ? colors.primary
+                                    : colors.onSurface,
+                                minimumSize: const Size(48, 52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
+                                ),
+                              ),
+                              onPressed: () => go(paths[i]),
+                              child: Wrap(
+                                spacing: 6,
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Icon(icons[i], size: 22),
+                                  Text(labels[i], textAlign: TextAlign.center),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   static const icons = [
     Icons.wb_sunny_outlined,
     Icons.calendar_month_outlined,
@@ -837,9 +899,9 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: split ? 1100 : 780),
                   child: SingleChildScrollView(
+                    key: ValueKey((path, d['stage'])),
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
                     child: _Arrival(
-                      key: ValueKey((path, d['stage'])),
                       child: stack([
                         if (!child &&
                             !welcome &&
@@ -951,14 +1013,15 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               child: btn(l.next, () => save((x) => x['stage'] = 1)),
             )
           : root && !wide
-          ? NavigationBar(
-              labelBehavior: MediaQuery.textScalerOf(context).scale(14) > 18
-                  ? NavigationDestinationLabelBehavior.alwaysHide
-                  : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: index,
-              destinations: nav!,
-              onDestinationSelected: (i) => go(paths[i]),
-            )
+          ? MediaQuery.textScalerOf(context).scale(14) > 18
+                ? largeNavigation(index)
+                : NavigationBar(
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.alwaysShow,
+                    selectedIndex: index,
+                    destinations: nav!,
+                    onDestinationSelected: (i) => go(paths[i]),
+                  )
           : null,
     );
   }
@@ -1232,7 +1295,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 }
 
 class _Arrival extends StatelessWidget {
-  const _Arrival({super.key, required this.child});
+  const _Arrival({required this.child});
   final Widget child;
 
   @override

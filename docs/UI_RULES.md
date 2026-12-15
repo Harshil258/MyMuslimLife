@@ -17,3 +17,6 @@ Apply these rules to every route, onboarding step, modal and new control.
 - For each permission show the purpose before the prompt and provide a usable alternative after denial. Show missing, expired and unverified timetable data explicitly.
 - Protect private entries from shared summaries and child views. Keep child activities finite and avoid streak penalties. Offer a silent option alongside sound and vibration.
 - Check all five locales. Include Arabic and Urdu RTL, Bengali and Hindi script wrapping, 200% text, high contrast, dark mode and reduced motion. Check the final action after scrolling and verify dialog dismissal returns to the originating page.
+- Keep destination names visible at large text sizes on phones. Use two rows when four labels cannot fit side by side. Preserve the selected state and the reading direction. Keep edit actions outside checkbox semantics.
+- Open each new onboarding step at its beginning. Preserve the current scroll offset for ordinary updates within the same step.
+- A cancelled assignment must leave the original title, completion state, version and queued changes untouched. Allow title changes without requiring a new assignee.

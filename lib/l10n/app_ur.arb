@@ -1,4 +1,13 @@
 {
+  "prayerGuide": "نماز کی رہنمائی",
+  "dawnMeaning": "صبح صادق کے وقت",
+  "middayMeaning": "سورج ڈھلنے کے بعد",
+  "afternoonMeaning": "سہ پہر",
+  "sunsetMeaning": "سورج غروب ہونے کے فوراً بعد",
+  "nightMeaning": "رات کے وقت",
+  "suhoorMeaning": "روزے کے لیے فجر سے پہلے کا کھانا",
+  "iftarMeaning": "غروب آفتاب پر روزہ کھولنے کا کھانا",
+  "qiblaMeaning": "نماز کے لیے مکہ میں کعبہ کی سمت",
   "@@locale": "ur",
   "today": "آج",
   "plan": "منصوبہ",

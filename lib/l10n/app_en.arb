@@ -1,4 +1,13 @@
 {
+  "prayerGuide": "Prayer guide",
+  "dawnMeaning": "Dawn",
+  "middayMeaning": "Midday, after the sun passes its highest point",
+  "afternoonMeaning": "Afternoon",
+  "sunsetMeaning": "Just after sunset",
+  "nightMeaning": "Night",
+  "suhoorMeaning": "Meal before dawn during a fast",
+  "iftarMeaning": "Meal to break the fast at sunset",
+  "qiblaMeaning": "The direction of the Kaaba in Mecca for prayer",
   "@@locale": "en",
   "today": "Today",
   "plan": "Plan",

@@ -9,3 +9,11 @@ Apply these rules to every route, onboarding step, modal and new control.
 - Use the illustrated horizon for welcome and prayer context. Keep time, location and source legible over the dark side. Show missing data explicitly. Never infer prayer data from decoration.
 - Enter content over 300 ms with ease-out, a 14 px rise and a fade from 65%. Animate once per route or onboarding step. Timers and data refreshes must preserve position. Skip entrances for reduced motion. Use native press feedback and platform back gestures.
 - Verify cold start, empty and populated views, keyboard, back navigation, large text, RTL, dark mode and reduced motion. Inspect protected screens with synthetic records only. Keep personal data out of captures.
+
+## Interaction requirements
+
+- Give each screen a clear next action. Explain unfamiliar terms where they occur. Keep explanations optional and available offline. Keep the current date and task selection when a guide closes.
+- For every edit test save, cancel, system back and failed save. Preserve input on failure. Confirm discarding changes. Show success only after persistence.
+- For each permission show the purpose before the prompt and provide a usable alternative after denial. Show missing, expired and unverified timetable data explicitly.
+- Protect private entries from shared summaries and child views. Keep child activities finite and avoid streak penalties. Offer a silent option alongside sound and vibration.
+- Check all five locales. Include Arabic and Urdu RTL, Bengali and Hindi script wrapping, 200% text, high contrast, dark mode and reduced motion. Check the final action after scrolling and verify dialog dismissal returns to the originating page.

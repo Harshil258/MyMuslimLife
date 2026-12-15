@@ -9,6 +9,33 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get prayerGuide => 'دليل الصلاة';
+
+  @override
+  String get dawnMeaning => 'وقت الفجر';
+
+  @override
+  String get middayMeaning => 'بعد زوال الشمس';
+
+  @override
+  String get afternoonMeaning => 'بعد الظهر وقبل المغرب';
+
+  @override
+  String get sunsetMeaning => 'بعد غروب الشمس مباشرة';
+
+  @override
+  String get nightMeaning => 'وقت الليل';
+
+  @override
+  String get suhoorMeaning => 'وجبة قبل الفجر استعدادًا للصيام';
+
+  @override
+  String get iftarMeaning => 'وجبة عند غروب الشمس لإنهاء الصيام';
+
+  @override
+  String get qiblaMeaning => 'اتجاه الكعبة في مكة عند الصلاة';
+
+  @override
   String get today => 'اليوم';
 
   @override

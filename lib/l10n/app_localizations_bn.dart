@@ -9,6 +9,33 @@ class AppLocalizationsBn extends AppLocalizations {
   AppLocalizationsBn([String locale = 'bn']) : super(locale);
 
   @override
+  String get prayerGuide => 'নামাজের পরিচিতি';
+
+  @override
+  String get dawnMeaning => 'ভোরবেলা';
+
+  @override
+  String get middayMeaning => 'সূর্য মধ্যগগন পার করার পর';
+
+  @override
+  String get afternoonMeaning => 'বিকেল';
+
+  @override
+  String get sunsetMeaning => 'সূর্যাস্তের ঠিক পর';
+
+  @override
+  String get nightMeaning => 'রাত';
+
+  @override
+  String get suhoorMeaning => 'রোজার আগে ভোরের পূর্বে খাওয়া খাবার';
+
+  @override
+  String get iftarMeaning => 'সূর্যাস্তে রোজা ভাঙার খাবার';
+
+  @override
+  String get qiblaMeaning => 'নামাজের জন্য মক্কার কাবার দিক';
+
+  @override
   String get today => 'আজ';
 
   @override

@@ -9,6 +9,33 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get prayerGuide => 'नमाज़ की जानकारी';
+
+  @override
+  String get dawnMeaning => 'भोर में';
+
+  @override
+  String get middayMeaning => 'सूरज के अपने सबसे ऊँचे बिंदु से ढलने के बाद';
+
+  @override
+  String get afternoonMeaning => 'दोपहर के बाद';
+
+  @override
+  String get sunsetMeaning => 'सूरज डूबने के तुरंत बाद';
+
+  @override
+  String get nightMeaning => 'रात में';
+
+  @override
+  String get suhoorMeaning => 'रोज़े से पहले भोर से पहले का भोजन';
+
+  @override
+  String get iftarMeaning => 'सूरज डूबने पर रोज़ा खोलने का भोजन';
+
+  @override
+  String get qiblaMeaning => 'नमाज़ के लिए मक्का में काबा की दिशा';
+
+  @override
   String get today => 'आज';
 
   @override

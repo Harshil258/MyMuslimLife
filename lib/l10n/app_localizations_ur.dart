@@ -9,6 +9,33 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get prayerGuide => 'نماز کی رہنمائی';
+
+  @override
+  String get dawnMeaning => 'صبح صادق کے وقت';
+
+  @override
+  String get middayMeaning => 'سورج ڈھلنے کے بعد';
+
+  @override
+  String get afternoonMeaning => 'سہ پہر';
+
+  @override
+  String get sunsetMeaning => 'سورج غروب ہونے کے فوراً بعد';
+
+  @override
+  String get nightMeaning => 'رات کے وقت';
+
+  @override
+  String get suhoorMeaning => 'روزے کے لیے فجر سے پہلے کا کھانا';
+
+  @override
+  String get iftarMeaning => 'غروب آفتاب پر روزہ کھولنے کا کھانا';
+
+  @override
+  String get qiblaMeaning => 'نماز کے لیے مکہ میں کعبہ کی سمت';
+
+  @override
   String get today => 'آج';
 
   @override

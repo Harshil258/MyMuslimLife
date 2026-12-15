@@ -9,6 +9,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get prayerGuide => 'Prayer guide';
+
+  @override
+  String get dawnMeaning => 'Dawn';
+
+  @override
+  String get middayMeaning => 'Midday, after the sun passes its highest point';
+
+  @override
+  String get afternoonMeaning => 'Afternoon';
+
+  @override
+  String get sunsetMeaning => 'Just after sunset';
+
+  @override
+  String get nightMeaning => 'Night';
+
+  @override
+  String get suhoorMeaning => 'Meal before dawn during a fast';
+
+  @override
+  String get iftarMeaning => 'Meal to break the fast at sunset';
+
+  @override
+  String get qiblaMeaning => 'The direction of the Kaaba in Mecca for prayer';
+
+  @override
   String get today => 'Today';
 
   @override

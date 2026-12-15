@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('ur')
   ];
 
+  /// No description provided for @prayerGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer guide'**
+  String get prayerGuide;
+
+  /// No description provided for @dawnMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Dawn'**
+  String get dawnMeaning;
+
+  /// No description provided for @middayMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Midday, after the sun passes its highest point'**
+  String get middayMeaning;
+
+  /// No description provided for @afternoonMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get afternoonMeaning;
+
+  /// No description provided for @sunsetMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Just after sunset'**
+  String get sunsetMeaning;
+
+  /// No description provided for @nightMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get nightMeaning;
+
+  /// No description provided for @suhoorMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal before dawn during a fast'**
+  String get suhoorMeaning;
+
+  /// No description provided for @iftarMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal to break the fast at sunset'**
+  String get iftarMeaning;
+
+  /// No description provided for @qiblaMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'The direction of the Kaaba in Mecca for prayer'**
+  String get qiblaMeaning;
+
   /// No description provided for @today.
   ///
   /// In en, this message translates to:

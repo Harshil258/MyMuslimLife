@@ -1,4 +1,13 @@
 {
+  "prayerGuide": "دليل الصلاة",
+  "dawnMeaning": "وقت الفجر",
+  "middayMeaning": "بعد زوال الشمس",
+  "afternoonMeaning": "بعد الظهر وقبل المغرب",
+  "sunsetMeaning": "بعد غروب الشمس مباشرة",
+  "nightMeaning": "وقت الليل",
+  "suhoorMeaning": "وجبة قبل الفجر استعدادًا للصيام",
+  "iftarMeaning": "وجبة عند غروب الشمس لإنهاء الصيام",
+  "qiblaMeaning": "اتجاه الكعبة في مكة عند الصلاة",
   "@@locale": "ar",
   "today": "اليوم",
   "plan": "الخطة",

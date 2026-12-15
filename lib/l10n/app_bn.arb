@@ -1,4 +1,13 @@
 {
+  "prayerGuide": "নামাজের পরিচিতি",
+  "dawnMeaning": "ভোরবেলা",
+  "middayMeaning": "সূর্য মধ্যগগন পার করার পর",
+  "afternoonMeaning": "বিকেল",
+  "sunsetMeaning": "সূর্যাস্তের ঠিক পর",
+  "nightMeaning": "রাত",
+  "suhoorMeaning": "রোজার আগে ভোরের পূর্বে খাওয়া খাবার",
+  "iftarMeaning": "সূর্যাস্তে রোজা ভাঙার খাবার",
+  "qiblaMeaning": "নামাজের জন্য মক্কার কাবার দিক",
   "@@locale": "bn",
   "today": "আজ",
   "plan": "পরিকল্পনা",

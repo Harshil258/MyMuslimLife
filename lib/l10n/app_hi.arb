@@ -1,4 +1,13 @@
 {
+  "prayerGuide": "नमाज़ की जानकारी",
+  "dawnMeaning": "भोर में",
+  "middayMeaning": "सूरज के अपने सबसे ऊँचे बिंदु से ढलने के बाद",
+  "afternoonMeaning": "दोपहर के बाद",
+  "sunsetMeaning": "सूरज डूबने के तुरंत बाद",
+  "nightMeaning": "रात में",
+  "suhoorMeaning": "रोज़े से पहले भोर से पहले का भोजन",
+  "iftarMeaning": "सूरज डूबने पर रोज़ा खोलने का भोजन",
+  "qiblaMeaning": "नमाज़ के लिए मक्का में काबा की दिशा",
   "@@locale": "hi",
   "today": "आज",
   "plan": "योजना",

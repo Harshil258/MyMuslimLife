@@ -1110,6 +1110,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     if (d['age'] == 'adult') lockSetting(),
     link(l.account, Icons.account_circle_outlined, () => go('/account')),
     link(l.circle, Icons.groups_outlined, () => go('/circle')),
+    prayerGuide(),
     link(l.prayer, Icons.mosque_outlined, () => go('/tools/prayer'), source),
     link(
       l.helpPrivacy,

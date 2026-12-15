@@ -363,7 +363,35 @@ extension Tools on Home {
     );
   }
 
+  Widget prayerGuide() => link(l.prayerGuide, Icons.menu_book_outlined, () {
+    final terms = [...names, l.qibla];
+    final meanings = [
+      l.dawnMeaning,
+      l.middayMeaning,
+      l.afternoonMeaning,
+      l.sunsetMeaning,
+      l.nightMeaning,
+      l.suhoorMeaning,
+      l.iftarMeaning,
+      l.qiblaMeaning,
+    ];
+    dialog<void>(
+      l.prayerGuide,
+      (c, _) => stack([
+        for (final (i, term) in terms.indexed)
+          Semantics(
+            container: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [heading(term), Text(meanings[i])],
+            ),
+          ),
+      ]),
+    );
+  });
+
   List<Widget> timetable() => [
+    prayerGuide(),
     choices(
       [l.daily, l.monthly],
       calendarView == 2 ? 1 : 0,
@@ -872,7 +900,7 @@ extension Tools on Home {
             liveRegion: true,
             label: '${l.tasbihCount}: ${digits.format(count)}',
             child: InkWell(
-              borderRadius: BorderRadius.circular(110),
+              borderRadius: BorderRadius.circular(80),
               onTap: () async {
                 tasbihUndo.add(count);
                 if (tasbihUndo.length > 50) tasbihUndo.removeAt(0);
@@ -887,10 +915,16 @@ extension Tools on Home {
                 await updateTasbih(next);
               },
               child: Container(
-                width: 210,
-                height: 210,
+                width: MediaQuery.textScalerOf(context).scale(14) > 18
+                    ? double.infinity
+                    : 210,
+                constraints: const BoxConstraints(minHeight: 210),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 36,
+                ),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(80),
                   border: Border.all(
                     color: Theme.of(context).colorScheme.primary,
                     width: 3,
@@ -902,6 +936,7 @@ extension Tools on Home {
                   children: [
                     Text(
                       digits.format(count),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: 'Editorial',
                         fontSize: 48,
@@ -910,6 +945,7 @@ extension Tools on Home {
                     if (target > 0)
                       Text(
                         '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
+                        textAlign: TextAlign.center,
                       ),
                     const SizedBox(height: 6),
                     Text(l.tasbihCount, textAlign: TextAlign.center),

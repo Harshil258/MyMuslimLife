@@ -112,3 +112,19 @@ Fixture navigation directly opens routes. These checks do not certify every butt
 - Locale layouts Every page renders and scrolls in ur
 - Locale layouts Every page renders and scrolls in bn
 - Locale layouts Every page renders and scrolls in hi
+
+## Language selection follow-up, 15 December 2026
+
+On the normal installation, Bengali was initially below the fold. After adjusting spacing and row height, ARTEMIS showed all five languages plus the system option above Continue on the 360 × 800 logical display. Selecting Bengali changed the title and Continue label. A force-stop and cold launch preserved Bengali. Tapping Arabic, Hindi, Urdu and English updated both labels in each language. The final selection was Use device language. The host suite checks that the selected tile follows the locale. TalkBack speech and large-text reachability require separate checks.
+
+The combined run above preceded the language row change. The new host run passed 90 tests including the five layout sweeps and the new language control regression.
+
+## Native Android follow-up
+
+All five tests from integration_test/device_test.dart passed on RMX3085 Android 13 in 18 seconds using dev.local.life.deviceqa. The first run attempted to mutate a read-only Flutter channel response. The corrected test flips a bit in a copy and asserts that opening it fails.
+
+- Reopened the encrypted database and recovered the committed synthetic value.
+- Sealed identical text twice, observed different ciphertext, opened the original and rejected the altered copy.
+- Read alarm access and diagnostic status. No alarm delivery was tested.
+- Changed the widget date preference and restored its prior value. The home screen widget was not pinned.
+- Verified identical PIN and salt inputs produce the same digest, and a different salt changes it.

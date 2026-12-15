@@ -965,17 +965,38 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   Widget language() => panel([
     heading(l.language),
-    link(
-      l.deviceLanguage,
-      d['lang'] == null ? Icons.check_circle : Icons.language,
-      () => save((x) => x.remove('lang')),
+    Column(
+      children: [
+        for (final entry in <String?, String>{
+          null: l.deviceLanguage,
+          ...languages,
+        }.entries)
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              minTileHeight: 48,
+              selected: d['lang'] == entry.key,
+              selectedTileColor: tone(0),
+              leading: Icon(
+                d['lang'] == entry.key
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
+              title: Text(
+                entry.value,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              onTap: () => save((x) {
+                if (entry.key == null) {
+                  x.remove('lang');
+                } else {
+                  x['lang'] = entry.key;
+                }
+              }),
+            ),
+          ),
+      ],
     ),
-    for (final e in languages.entries)
-      link(
-        e.value,
-        e.key == d['lang'] ? Icons.check_circle : Icons.circle_outlined,
-        () => save((x) => x['lang'] = e.key),
-      ),
   ]);
   Widget style() => panel([
     heading(l.style),
@@ -1028,7 +1049,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ),
         ),
       LinearProgressIndicator(value: (stage + 1) / 8),
-      const SizedBox(height: 20),
+      if (stage != 0) const SizedBox(height: 20),
       ClipRRect(
         borderRadius: BorderRadius.circular(28),
         child: CustomPaint(

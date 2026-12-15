@@ -25,9 +25,10 @@ void main() {
     final second = (await native.invokeMethod<Uint8List>('seal', probe))!;
     expect(first, isNot(orderedEquals(second)));
     expect(await native.invokeMethod<String>('open', first), probe);
-    first.last ^= 1;
+    final tampered = Uint8List.fromList(first);
+    tampered.last ^= 1;
     await expectLater(
-      native.invokeMethod<String>('open', first),
+      native.invokeMethod<String>('open', tampered),
       throwsA(isA<PlatformException>()),
     );
   });

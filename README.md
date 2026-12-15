@@ -16,7 +16,18 @@ flutter run
 flutter build apk --debug --target-platform android-arm64
 ```
 
-The ARM64 artifact is written to `build/app/outputs/flutter-apk/app-debug.apk`. For another device architecture use `flutter run` or omit the platform flag. For an integration check on a dedicated test installation run `flutter test integration_test/device_test.dart -d DEVICE_ID`. It writes and removes a probe in that installation. CI configuration is under .github/workflows. Host screenshots in docs/screenshots are rendered by `flutter test tool/screens.dart` on the Flutter host. They are widget renders with development settings and the host clock.
+The ARM64 artifact is written to `build/app/outputs/flutter-apk/app-debug.apk`. For another device architecture use `flutter run` or omit the platform flag. For the storage, widget and alarm integration checks, use the isolated debug package below. It uses a separate Android UID and writes a synthetic probe to its own vault. Replace DEVICE_ID with the serial from `adb devices -l`.
+
+```sh
+(cd android && ./gradlew -Ptarget-platform=android-arm64 -PisolatedDeviceTests=true -Ptarget=integration_test/device_test.dart assembleDebug)
+adb -s DEVICE_ID install -r build/app/outputs/flutter-apk/app-debug.apk
+adb -s DEVICE_ID shell am start -S -W -n dev.local.life.deviceqa/dev.local.life.MainActivity
+adb -s DEVICE_ID logcat --pid="$(adb -s DEVICE_ID shell pidof dev.local.life.deviceqa)" -s flutter
+```
+
+Wait for the final Flutter test result. Rebuild the regular APK before distributing any debug artifact because the two targets use the same output path.
+
+CI configuration is under .github/workflows. Host screenshots in docs/screenshots are rendered by `flutter test tool/screens.dart` on the Flutter host. They are widget renders with development settings and the host clock.
 
 ## Try it
 

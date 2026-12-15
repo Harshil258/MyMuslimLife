@@ -60,6 +60,52 @@ void main() {
     await db.close();
     dir.deleteSync(recursive: true);
   });
+  testWidgets(
+    'O01 all languages visible on Realme and selection follows locale',
+    (t) async {
+      final life = Life(initial());
+      await mount(t, life);
+      if (t.binding is! LiveTestWidgetsFlutterBinding) {
+        t.view.physicalSize = const Size(360, 800);
+        t.view.padding = FakeViewPadding(top: 36, bottom: 48);
+        await t.pumpAndSettle();
+      }
+      final selected = find.byWidgetPredicate(
+        (w) => w is ListTile && w.selected,
+      );
+      expect(selected, findsOneWidget);
+      for (final name in languages.values) {
+        expect(find.text(name).hitTestable(), findsOneWidget);
+        expect(
+          t.getBottomLeft(find.text(name)).dy,
+          lessThan(t.getTopLeft(find.byType(FilledButton)).dy),
+        );
+      }
+      for (final entry in languages.entries) {
+        await tap(t, entry.value);
+        expect(life.data['lang'], entry.key);
+        expect(
+          Localizations.localeOf(t.element(selected)).languageCode,
+          entry.key,
+        );
+        expect(
+          find.descendant(of: selected, matching: find.text(entry.value)),
+          findsOneWidget,
+        );
+      }
+      await tap(t, 'English');
+      await tap(t, 'Use device language');
+      expect(life.data.containsKey('lang'), isFalse);
+      expect(
+        find.descendant(
+          of: selected,
+          matching: find.text('Use device language'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('Q30 onboard and create at 200%', (t) async {
     final life = Life(initial());
     await mount(t, life, scale: 2);

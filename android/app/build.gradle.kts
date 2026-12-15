@@ -31,6 +31,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Give on-device persistence probes their own vault and preferences.
+            if (project.findProperty("isolatedDeviceTests") == "true") {
+                applicationIdSuffix = ".deviceqa"
+            }
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

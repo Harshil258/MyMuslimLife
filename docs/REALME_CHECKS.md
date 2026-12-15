@@ -138,3 +138,18 @@ On the Realme 8, a manual guest journey reproduced the city list carrying its sc
 - With synthetic shared data, cancelling at member selection preserved the item, saving without a member changed its title, and selecting a member assigned the item. Two edits were queued and completion stayed unchanged. No remote delivery was attempted.
 
 The host suite passed 97 cases. These checks do not cover TalkBack narration or every device form factor.
+
+## Accessibility follow-up
+
+The isolated integration_test/accessibility_test.dart run passed all five locale cases on RMX3085 in 3m07s. Each covered 38 route or onboarding states, including the child view. The title was exposed as a nonempty semantic heading in every state. The audit checked Flutter's labeled tap target guideline and the Android 48 × 48 logical pixel minimum at overlapping scroll positions and on the prayer guide.
+
+| Locale | Viewport checks | Repeated top fragments |
+|---|---:|---:|
+| English | 86 | 17 |
+| Arabic | 131 | 21 |
+| Urdu | 131 | 24 |
+| Bengali | 136 | 24 |
+| Hindi | 130 | 30 |
+| Total | 614 | 116 |
+
+The first scan reported short targets clipped by the safe area. A reproduction with simulated system insets showed the London chip at 48 pixels high and the same node scrolled 1.67 pixels above the viewport at 46.33. The test now recognizes top-clipped repeats only when the same node ID and label or tooltip already met both dimensions on the same page. Counts are samples, not distinct controls. The headless suite passed 97 tests. Speech output, focus traversal with TalkBack, contrast, and interactions outside the sampled states still need separate checks.

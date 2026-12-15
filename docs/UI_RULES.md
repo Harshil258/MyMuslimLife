@@ -20,3 +20,4 @@ Apply these rules to every route, onboarding step, modal and new control.
 - Keep destination names visible at large text sizes on phones. Use two rows when four labels cannot fit side by side. Preserve the selected state and the reading direction. Keep edit actions outside checkbox semantics.
 - Open each new onboarding step at its beginning. Preserve the current scroll offset for ordinary updates within the same step.
 - A cancelled assignment must leave the original title, completion state, version and queued changes untouched. Allow title changes without requiring a new assignee.
+- Expose a nonempty semantic heading on every page including onboarding and child mode. Test names and tap sizes at overlapping scroll positions with system insets. A partially scrolled target needs a full-size measurement on the same page.

@@ -170,7 +170,7 @@ extension Family on Home {
     final doneCount = items.where((a) => a['done'] == true).length;
     final digits = NumberFormat.decimalPattern(lang);
     return [
-      heading(kid['name']),
+      Semantics(header: true, child: heading(kid['name'])),
       if (items.isNotEmpty)
         panel([
           Text('${digits.format(doneCount)} / ${digits.format(items.length)}'),

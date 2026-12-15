@@ -915,20 +915,23 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                       : context.go('/today'),
                                 ),
                               Expanded(
-                                child: Text(
-                                  switch (path) {
-                                    '/space/journal/edit' => l.journal,
-                                    '/circle/calendar' => l.plan,
-                                    '/circle/lists' => l.lists,
-                                    '/circle/members' => l.members,
-                                    '/circle/item' => l.circle,
-                                    _ => titles[routes.indexOf(path)],
-                                  },
-                                  style: const TextStyle(
-                                    fontSize: 31,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -.85,
-                                    height: 1.12,
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    switch (path) {
+                                      '/space/journal/edit' => l.journal,
+                                      '/circle/calendar' => l.plan,
+                                      '/circle/lists' => l.lists,
+                                      '/circle/members' => l.members,
+                                      '/circle/item' => l.circle,
+                                      _ => titles[routes.indexOf(path)],
+                                    },
+                                    style: const TextStyle(
+                                      fontSize: 31,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -.85,
+                                      height: 1.12,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1120,13 +1123,16 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           child: const SizedBox(height: 135),
         ),
       ),
-      const Center(
-        child: Text(
-          'My Muslim Life',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.8,
+      Center(
+        child: Semantics(
+          header: true,
+          child: const Text(
+            'My Muslim Life',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.8,
+            ),
           ),
         ),
       ),

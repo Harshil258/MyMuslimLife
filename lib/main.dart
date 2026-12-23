@@ -252,14 +252,28 @@ class _App extends ConsumerState<App> {
       ],
       theme: ThemeData(
         fontFamily: "Manrope",
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: green,
-          foregroundColor: Colors.white,
-          shape: CircleBorder(),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          shape: const CircleBorder(),
           elevation: 2,
         ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+          ),
+        ),
+        textButtonTheme: const TextButtonThemeData(
+          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+        ),
+        iconButtonTheme: const IconButtonThemeData(
+          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+        ),
         navigationBarTheme: NavigationBarThemeData(
-          height: 72,
+          height: 80,
           elevation: 0,
           backgroundColor: scheme.surface,
           labelTextStyle: const WidgetStatePropertyAll(
@@ -278,6 +292,7 @@ class _App extends ConsumerState<App> {
         cardTheme: CardThemeData(
           color: scheme.surface,
           elevation: 0,
+          margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: scheme.outlineVariant),
@@ -359,6 +374,7 @@ class _App extends ConsumerState<App> {
           showDragHandle: true,
         ),
         chipTheme: ChipThemeData(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           shape: const StadiumBorder(),
           selectedColor: dark
               ? const Color(0xff1b4332)
@@ -742,7 +758,15 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             label,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          subtitle: sub == null ? null : Text(sub),
+          subtitle: sub == null
+              ? null
+              : Text(
+                  sub,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
           onTap: tap,
         ),
       );
@@ -1014,7 +1038,18 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     final nav = root
         ? List.generate(
             4,
-            (i) => NavigationDestination(icon: Icon(icons[i]), label: tabs[i]),
+            (i) => NavigationDestination(
+              icon: Icon(icons[i]),
+              selectedIcon: Icon(
+                const [
+                  Icons.wb_sunny,
+                  Icons.calendar_month,
+                  Icons.people,
+                  Icons.widgets,
+                ][i],
+              ),
+              label: tabs[i],
+            ),
           )
         : null;
     return Scaffold(
@@ -1025,7 +1060,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               NavigationRail(
                 selectedIndex: index,
                 onDestinationSelected: (i) => go(paths[i]),
-                labelType: NavigationRailLabelType.none,
+                labelType: NavigationRailLabelType.all,
                 destinations: [
                   for (final n in nav!)
                     NavigationRailDestination(

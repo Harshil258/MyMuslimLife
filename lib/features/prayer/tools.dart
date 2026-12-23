@@ -436,11 +436,23 @@ extension Tools on Home {
                 child: Row(
                   children: [
                     Expanded(
-                      child: row([
-                        heading(names[i]),
-                        Text(time(agenda.prayer(p, day))),
-                      ]),
+                      child: Text(
+                        names[i],
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
+                    Text(
+                      time(agenda.prayer(p, day)),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     const Icon(Icons.chevron_right),
                   ],
                 ),

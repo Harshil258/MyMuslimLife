@@ -34,8 +34,9 @@ extension PlanCalendar on Home {
     Widget dateButton(DateTime date, {bool full = false}) {
       final selected = day == date;
       final list = agenda.on(date);
-      final bg = selected ? green : Colors.transparent;
-      final ink = selected ? Colors.white : darkInk;
+      final scheme = Theme.of(context).colorScheme;
+      final bg = selected ? scheme.primary : Colors.transparent;
+      final ink = selected ? scheme.onPrimary : darkInk;
       final label = lunar
           ? '${stamp(date)} · ${l.calendar} ≈ ${localDateLabel(date)}'
           : stamp(date);
@@ -71,7 +72,7 @@ extension PlanCalendar on Home {
                 side: BorderSide(
                   width: 1.3,
                   color: date == today && !selected
-                      ? const Color(0xffb9884e)
+                      ? Theme.of(context).colorScheme.secondary
                       : Colors.transparent,
                 ),
               ),
@@ -104,7 +105,7 @@ extension PlanCalendar on Home {
                       if (lunar)
                         Text(
                           '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
-                          style: TextStyle(color: ink, fontSize: 11),
+                          style: TextStyle(color: ink, fontSize: 12),
                         ),
                       const SizedBox(height: 4),
                       SizedBox(
@@ -119,9 +120,9 @@ extension PlanCalendar on Home {
                                 height: 5,
                                 decoration: BoxDecoration(
                                   color: selected
-                                      ? const Color(0xffffd998)
+                                      ? Theme.of(context).colorScheme.secondary
                                       : e.task['mode'] == 2
-                                      ? const Color(0xffc47b35)
+                                      ? Theme.of(context).colorScheme.secondary
                                       : Theme.of(context).colorScheme.primary,
                                   shape: BoxShape.circle,
                                 ),

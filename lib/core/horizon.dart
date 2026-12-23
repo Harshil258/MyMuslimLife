@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// An original, decorative landscape. No part of it encodes prayer or lunar data.
@@ -20,7 +21,7 @@ class Horizon extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xff073655), Color(0xff096688), Color(0xff51c8df)],
+          colors: [Color(0xff0b241c), Color(0xff14532d), Color(0xff2d6a4f)],
         ).createShader(rect),
     );
     final sun = Offset(w * .81, h - 101);
@@ -29,7 +30,7 @@ class Horizon extends CustomPainter {
       150,
       p
         ..shader = const RadialGradient(
-          colors: [Color(0x88ffe6a2), Color(0x0079dafa)],
+          colors: [Color(0x88ffe6a2), Color(0x00e9c46a)],
         ).createShader(Rect.fromCircle(center: sun, radius: 150)),
     );
     p.shader = null;
@@ -79,7 +80,7 @@ class Horizon extends CustomPainter {
         ..lineTo(360, 0)
         ..lineTo(0, 0)
         ..close(),
-      0xff489bb7,
+      0xff40916c,
     );
     fill(
       Path()
@@ -89,7 +90,7 @@ class Horizon extends CustomPainter {
         ..lineTo(360, 0)
         ..lineTo(0, 0)
         ..close(),
-      0xff227799,
+      0xff2d6a4f,
     );
     fill(
       Path()
@@ -99,7 +100,7 @@ class Horizon extends CustomPainter {
         ..lineTo(360, 0)
         ..lineTo(0, 0)
         ..close(),
-      0xff15577a,
+      0xff1b4332,
     );
     void tree(double x, double y, double height, int color) {
       fill(
@@ -113,9 +114,9 @@ class Horizon extends CustomPainter {
 
     for (int i = 0; i < 24; i++) {
       final x = 210 + i * 7.0;
-      tree(x, -23 - (x - 210) * .13, 10 + rng.nextDouble() * 25, 0xff104565);
+      tree(x, -23 - (x - 210) * .13, 10 + rng.nextDouble() * 25, 0xff123129);
     }
-    const ink = 0xff082e4b;
+    const ink = 0xff0b241c;
     for (final x in [252.0, 327.0]) {
       fill(
         Path()
@@ -171,7 +172,7 @@ class Horizon extends CustomPainter {
       rect,
       p
         ..shader = const LinearGradient(
-          colors: [Color(0xc9103034), Color(0xa1103034), Color(0x00103034)],
+          colors: [Color(0xc90b241c), Color(0xa10b241c), Color(0x000b241c)],
           stops: [0, .43, .8],
         ).createShader(rect),
     );
@@ -243,7 +244,7 @@ class BearingDial extends CustomPainter {
           ..lineTo(14, 0)
           ..lineTo(-14, 0)
           ..close(),
-        p..color = i == 0 ? brass : const Color(0xff88c9db),
+        p..color = i == 0 ? brass : const Color(0xff9cc5ae),
       );
       canvas.drawPath(
         Path()
@@ -251,11 +252,11 @@ class BearingDial extends CustomPainter {
           ..lineTo(0, 0)
           ..lineTo(-14, 0)
           ..close(),
-        p..color = const Color(0x40012927),
+        p..color = const Color(0x400b241c),
       );
       canvas.rotate(math.pi);
     }
-    canvas.drawCircle(Offset.zero, 12, p..color = const Color(0xff093854));
+    canvas.drawCircle(Offset.zero, 12, p..color = const Color(0xff0f3d2e));
     canvas.drawCircle(Offset.zero, 6, p..color = brass);
   }
 
@@ -278,14 +279,14 @@ class FocusDial extends CustomPainter {
       Offset.zero,
       123,
       p
-        ..color = const Color(0x3761bdaa)
+        ..color = const Color(0x3740916c)
         ..strokeWidth = 9,
     );
     canvas.drawCircle(
       Offset.zero,
       99,
       p
-        ..color = const Color(0x5579b9a6)
+        ..color = const Color(0x5574c69d)
         ..strokeWidth = 1,
     );
     final angle = progress.clamp(0.0, 1.0) * 2 * math.pi;
@@ -319,7 +320,7 @@ class FocusDial extends CustomPainter {
     canvas.drawCircle(
       const Offset(0, -123),
       4,
-      p..color = const Color(0xff134962),
+      p..color = const Color(0xff1b4332),
     );
   }
 

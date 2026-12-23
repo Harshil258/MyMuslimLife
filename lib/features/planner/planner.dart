@@ -103,11 +103,11 @@ extension Planner on Home {
           if (entries.isEmpty)
             Material(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(16),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 10,
+                  vertical: 12,
                 ),
                 leading: CircleAvatar(
                   backgroundColor: tone(0),
@@ -336,7 +336,7 @@ extension Planner on Home {
     color: d['style'] == 2
         ? tone(e.task['category'] ?? 0)
         : Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(16),
     child: ListTile(
       leading: e.task['uid'] != null
           ? const Icon(Icons.event)
@@ -913,61 +913,72 @@ extension Planner on Home {
         : math.max(0, ((finish - elapsed.elapsedMilliseconds) / 1000).ceil());
     final int total = d['total'] ?? 1500;
     return [
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          gradient: const RadialGradient(
-            radius: .85,
-            colors: [Color(0xff096688), Color(0xff073655)],
-          ),
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 290),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: CustomPaint(
-                painter: FocusDial(remaining / total),
-                child: FractionallySizedBox(
-                  widthFactor: .64,
-                  heightFactor: .58,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          end == null
-                              ? Icons.hourglass_empty_rounded
-                              : Icons.timelapse_rounded,
-                          color: const Color(0xffffdb9d),
-                          size: 28,
+      ValueListenableBuilder<int>(
+        valueListenable: tick,
+        builder: (_, _, _) {
+          final liveRemaining = end == null
+              ? remaining
+              : math.max(
+                  0,
+                  ((finish - elapsed.elapsedMilliseconds) / 1000).ceil(),
+                );
+          return Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const RadialGradient(
+                radius: .85,
+                colors: [Color(0xff1b4332), Color(0xff0b241c)],
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 290),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: CustomPaint(
+                    painter: FocusDial(liveRemaining / total),
+                    child: FractionallySizedBox(
+                      widthFactor: .64,
+                      heightFactor: .58,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              end == null
+                                  ? Icons.hourglass_empty_rounded
+                                  : Icons.timelapse_rounded,
+                              color: const Color(0xffffdb9d),
+                              size: 28,
+                            ),
+                            Text(
+                              '${liveRemaining ~/ 60}:${(liveRemaining % 60).toString().padLeft(2, '0')}',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                fontFamily: 'Editorial',
+                                color: Colors.white,
+                                fontSize: 55,
+                              ),
+                            ),
+                            Text(
+                              '${total ~/ 60} ${l.mins}',
+                              style: const TextStyle(
+                                color: Color(0xffa7c4b5),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}',
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(
-                            fontFamily: 'Editorial',
-                            color: Colors.white,
-                            fontSize: 55,
-                          ),
-                        ),
-                        Text(
-                          '${total ~/ 60} ${l.mins}',
-                          style: const TextStyle(
-                            color: Color(0xffb9d6cb),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
       panel([
         if (end == null)

@@ -221,90 +221,107 @@ extension Tools on Home {
     }
     return Material(
       color: green,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => go('/tools/prayer'),
-        child: CustomPaint(
-          painter: Horizon(Directionality.of(context) == TextDirection.rtl),
-          child: Padding(
-            padding: const EdgeInsets.all(21),
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: Horizon(
+                    Directionality.of(context) == TextDirection.rtl,
+                  ),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.wb_twilight_rounded,
-                        color: Color(0xffffdea2),
-                        size: 21,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          next == null ? l.prayer : '${l.upcoming} · $next',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_outward_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    d['city'] == null
-                        ? l.city
-                        : when == null
-                        ? l.unavailable
-                        : time(when),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                      fontSize: 36,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  FractionallySizedBox(
-                    widthFactor: .66,
-                    child: Text(source, style: const TextStyle(fontSize: 13)),
-                  ),
-                  if (when != null)
-                    Text(when.difference(now).toString().split('.').first),
-                  const SizedBox(height: 34),
-                  FractionallySizedBox(
-                    widthFactor: .65,
-                    child: Row(
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
                         const Icon(
-                          Icons.location_on_outlined,
-                          color: Colors.white,
-                          size: 17,
+                          Icons.wb_twilight_rounded,
+                          color: Color(0xffffdea2),
+                          size: 21,
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
+                        const SizedBox(width: 8),
+                        Expanded(
                           child: Text(
-                            d['city'] ?? agenda.zone.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            next == null ? l.prayer : '${l.upcoming} · $next',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
+                        ),
+                        const Icon(
+                          Icons.arrow_outward_rounded,
+                          color: Colors.white,
+                          size: 20,
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    Text(
+                      d['city'] == null
+                          ? l.city
+                          : when == null
+                          ? l.unavailable
+                          : time(when),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        fontSize: 36,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FractionallySizedBox(
+                      widthFactor: .66,
+                      child: Text(source, style: const TextStyle(fontSize: 13)),
+                    ),
+                    if (when != null)
+                      ValueListenableBuilder<int>(
+                        valueListenable: tick,
+                        builder: (_, _, _) => Text(
+                          when.difference(now).toString().split('.').first,
+                        ),
+                      ),
+                    const SizedBox(height: 32),
+                    FractionallySizedBox(
+                      widthFactor: .65,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              d['city'] ?? agenda.zone.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -619,13 +636,13 @@ extension Tools on Home {
     return [
       Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(20),
           gradient: const RadialGradient(
             radius: .85,
-            colors: [Color(0xff096688), Color(0xff073655)],
+            colors: [Color(0xff1b4332), Color(0xff0b241c)],
           ),
         ),
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(24),
         child: DefaultTextStyle.merge(
           style: const TextStyle(color: Colors.white, height: 1.4),
           child: stack([
@@ -879,14 +896,18 @@ extension Tools on Home {
       int? nextTarget,
       bool? nextHaptic,
       String? nextPhrase,
-    }) => save((x) {
-      final t = Map<String, dynamic>.from((x['tasbih'] as Map?) ?? {});
-      t['count'] = nextCount;
-      t['target'] = nextTarget ?? target;
-      t['haptic'] = nextHaptic ?? haptic;
-      t['phrase'] = nextPhrase ?? phrase;
-      x['tasbih'] = t;
-    });
+    }) => save(
+      (x) {
+        final t = Map<String, dynamic>.from((x['tasbih'] as Map?) ?? {});
+        t['count'] = nextCount;
+        t['target'] = nextTarget ?? target;
+        t['haptic'] = nextHaptic ?? haptic;
+        t['phrase'] = nextPhrase ?? phrase;
+        x['tasbih'] = t;
+      },
+      null,
+      false,
+    );
 
     return [
       panel([
@@ -947,7 +968,7 @@ extension Tools on Home {
                         '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
                         textAlign: TextAlign.center,
                       ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(l.tasbihCount, textAlign: TextAlign.center),
                   ],
                 ),

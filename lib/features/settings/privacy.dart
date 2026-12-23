@@ -144,7 +144,7 @@ extension Preferences on Home {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: const LinearGradient(
-                colors: [Color(0xff175346), Color(0xff102a34)],
+                colors: [Color(0xff1b4332), Color(0xff0b241c)],
               ),
             ),
             padding: const EdgeInsets.all(16),

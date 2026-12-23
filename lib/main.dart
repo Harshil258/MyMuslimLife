@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'core/lookup.dart';
+
 import 'package:flutter/services.dart'
     show EventChannel, Clipboard, ClipboardData, HapticFeedback;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -35,13 +38,13 @@ Future<void> main() async {
     const MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
-        backgroundColor: Color(0xff073950),
+        backgroundColor: Color(0xff0f3d2e),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.mosque_outlined, size: 64, color: Color(0xff8ae6f5)),
-              SizedBox(height: 18),
+              Icon(Icons.mosque_outlined, size: 64, color: Color(0xffe9c46a)),
+              SizedBox(height: 16),
               Text(
                 'My Muslim Life',
                 style: TextStyle(
@@ -54,7 +57,7 @@ Future<void> main() async {
               SizedBox(height: 24),
               SizedBox(
                 width: 112,
-                child: LinearProgressIndicator(color: Color(0xff8ae6f5)),
+                child: LinearProgressIndicator(color: Color(0xffe9c46a)),
               ),
             ],
           ),
@@ -95,7 +98,12 @@ Future<void> main() async {
   }
 }
 
-const green = Color(0xff006b84), cream = Color(0xfff5f9fb);
+// Design tokens (60/30/10): warm cream ground, deep emerald anchor,
+// gold accent used sparingly (<=5% of dense UI). Contrast-checked AA.
+const green = Color(0xff14532d), cream = Color(0xfff7f3e9);
+const gold = Color(0xff7a5e14), goldOnDark = Color(0xffe9c46a);
+const ink = Color(0xff14231c), mutedInk = Color(0xff5b6b62);
+const darkGround = Color(0xff0b241c), darkSurface = Color(0xff123129);
 const languages = {
   'en': 'English',
   'ar': 'العربية',
@@ -209,9 +217,28 @@ class _App extends ConsumerState<App> {
           seedColor: green,
           brightness: dark ? Brightness.dark : Brightness.light,
         ).copyWith(
-          primary: dark ? const Color(0xff87e2f4) : green,
-          surface: dark ? const Color(0xff142c39) : Colors.white,
-          onSurface: dark ? const Color(0xfff4f6ef) : const Color(0xff10293a),
+          primary: dark ? const Color(0xff9cc5ae) : green,
+          onPrimary: dark ? darkGround : const Color(0xfff7f3e9),
+          primaryContainer: dark
+              ? const Color(0xff1b4332)
+              : const Color(0xffdcebe0),
+          onPrimaryContainer: dark
+              ? const Color(0xfff3eadb)
+              : const Color(0xff0f3d2e),
+          secondary: dark ? goldOnDark : gold,
+          onSecondary: dark ? darkGround : const Color(0xfff7f3e9),
+          secondaryContainer: dark
+              ? const Color(0xff3a3222)
+              : const Color(0xfff5ead2),
+          onSecondaryContainer: dark
+              ? const Color(0xfff3eadb)
+              : const Color(0xff5c4710),
+          surface: dark ? darkSurface : const Color(0xfffffdf7),
+          onSurface: dark ? const Color(0xfff3eadb) : ink,
+          onSurfaceVariant: dark ? const Color(0xffa7c4b5) : mutedInk,
+          outlineVariant: dark
+              ? const Color(0xff2a453a)
+              : const Color(0xffe3dccb),
         );
     return MaterialApp.router(
       title: 'My Muslim Life: Prayer Times',
@@ -243,11 +270,79 @@ class _App extends ConsumerState<App> {
             ),
           ),
           indicatorColor: dark
-              ? const Color(0xff164354)
-              : const Color(0xffd9f4fa),
+              ? const Color(0xff1b4332)
+              : const Color(0xffdcebe0),
         ),
         colorScheme: scheme,
-        scaffoldBackgroundColor: dark ? const Color(0xff091c27) : cream,
+        scaffoldBackgroundColor: dark ? darkGround : cream,
+        cardTheme: CardThemeData(
+          color: scheme.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: dark ? const Color(0xff1b4332) : ink,
+          contentTextStyle: const TextStyle(
+            fontFamily: 'Manrope',
+            color: Color(0xfff3eadb),
+          ),
+          actionTextColor: goldOnDark,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+        dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+        textTheme: TextTheme(
+          headlineMedium: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.6,
+            height: 1.15,
+            color: scheme.onSurface,
+          ),
+          titleLarge: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.4,
+            height: 1.2,
+            color: scheme.onSurface,
+          ),
+          titleMedium: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+            color: scheme.onSurface,
+          ),
+          bodyLarge: TextStyle(
+            fontSize: 16,
+            height: 1.5,
+            color: scheme.onSurface,
+          ),
+          bodyMedium: TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: scheme.onSurface,
+          ),
+          bodySmall: TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: scheme.onSurfaceVariant,
+          ),
+          labelLarge: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         listTileTheme: ListTileThemeData(
           iconColor: scheme.primary,
           shape: RoundedRectangleBorder(
@@ -257,7 +352,7 @@ class _App extends ConsumerState<App> {
         progressIndicatorTheme: ProgressIndicatorThemeData(
           color: scheme.primary,
           linearTrackColor: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
         ),
         bottomSheetTheme: BottomSheetThemeData(
           backgroundColor: scheme.surface,
@@ -266,8 +361,8 @@ class _App extends ConsumerState<App> {
         chipTheme: ChipThemeData(
           shape: const StadiumBorder(),
           selectedColor: dark
-              ? const Color(0xff164354)
-              : const Color(0xffd9f4fa),
+              ? const Color(0xff1b4332)
+              : const Color(0xffdcebe0),
           side: BorderSide(color: scheme.outlineVariant),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -277,6 +372,10 @@ class _App extends ConsumerState<App> {
             borderRadius: BorderRadius.circular(16),
           ),
           filled: true,
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: scheme.primary, width: 2),
+            borderRadius: BorderRadius.circular(16),
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
@@ -325,16 +424,36 @@ class PageViewLife extends ConsumerStatefulWidget {
 class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   late final Life life = ref.read(provider);
   Data get d => life.data;
-  Agenda get agenda => Agenda(d);
+  Agenda? _agenda;
+  int _agendaRevision = -1;
+  Agenda get agenda {
+    if (_agenda == null || _agendaRevision != life.revision) {
+      _agenda = Agenda(d);
+      _agendaRevision = life.revision;
+    }
+    return _agenda!;
+  }
+
   tz.TZDateTime get now => tz.TZDateTime.from(life.clock(), agenda.zone);
   DateTime get today => civil(now);
   bool authPending = false;
+  // Per-second clock for countdowns only; listening widgets rebuild
+  // alone instead of the whole page every second.
+  final tick = ValueNotifier<int>(0);
+  int? _expiryHandledFor;
   final List<int> tasbihUndo = [];
   final journalSearch = TextEditingController();
   bool journalUnlocked = false;
   int circleFilter = 0;
   int? planCategory;
-  void setJournalQuery(String _) => setState(() {});
+  Timer? _journalDebounce;
+  void setJournalQuery(String _) {
+    _journalDebounce?.cancel();
+    _journalDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   void unlockJournal() => setState(() => journalUnlocked = true);
   void setCircleFilter(int f) => setState(() => circleFilter = f);
   void setPlanCategory(int? c) => setState(() => planCategory = c);
@@ -360,7 +479,9 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   AppLocalizations get l => AppLocalizations.of(context)!;
   String get lang => Localizations.localeOf(context).languageCode;
   bool get dark => Theme.of(context).brightness == Brightness.dark;
-  String stamp(DateTime dt) => DateFormat.yMMMEd(lang).format(dt);
+  static final _stampFormats = <String, DateFormat>{};
+  String stamp(DateTime dt) =>
+      (_stampFormats[lang] ??= DateFormat.yMMMEd(lang)).format(dt);
   String time(DateTime? t) =>
       t == null ? l.unavailable : TimeOfDay.fromDateTime(t).format(context);
   late final ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -371,12 +492,30 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       save(returnHome);
       return;
     }
-    if (mounted &&
-        ModalRoute.of(context)?.isCurrent == true &&
-        (widget.path == '/plan/focus' ||
-            widget.path == '/today' ||
-            now.second == 0))
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    tick.value++;
+    // Whole-page rebuild only when the minute changes (prayer times,
+    // dates, task visibility). Second-level countdowns listen to
+    // [tick] and rebuild just their own subtree.
+    final end = d['end'];
+    if (end is int &&
+        now.millisecondsSinceEpoch >= end &&
+        _expiryHandledFor != end) {
+      _expiryHandledFor = end;
       setState(() {});
+    } else if (now.second == 0 &&
+        const {
+          '/today',
+          '/plan/day',
+          '/plan/review',
+          '/plan/focus',
+          '/tools',
+          '/tools/prayer',
+          '/tools/ramadan',
+          '/child/today',
+        }.contains(widget.path)) {
+      setState(() {});
+    }
   });
   @override
   void initState() {
@@ -388,9 +527,11 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _journalDebounce?.cancel();
     journalSearch.dispose();
     WidgetsBinding.instance.removeObserver(this);
     ticker.cancel();
+    tick.dispose();
     super.dispose();
   }
 
@@ -445,7 +586,11 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     }
   }
 
-  Future<bool> save(void Function(Data) fn, [String? feedback]) async {
+  Future<bool> save(
+    void Function(Data) fn, [
+    String? feedback,
+    bool syncAlarms = true,
+  ]) async {
     final before = d;
     try {
       await life.commit(fn);
@@ -466,7 +611,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           msg(l.error);
         }
       });
-    await sync();
+    if (syncAlarms) await sync();
     return true;
   }
 
@@ -480,8 +625,8 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   Color tone(int n) => Color(
     (dark
-        ? [0xff164354, 0xff493f30, 0xff393548, 0xff293e49]
-        : [0xffd9f4fa, 0xfffff0dc, 0xffeeeaff, 0xffe4efff])[n % 4],
+        ? [0xff1b4332, 0xff3a3222, 0xff2a352e, 0xff1e3a32]
+        : [0xffdcebe0, 0xfff5ead2, 0xffe8e2d2, 0xffdde8e2])[n % 4],
   );
   Widget heading(String s) => Text(
     s,
@@ -493,15 +638,15 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     ),
   );
   Widget panel(List<Widget> items, [int? tint]) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .065),
       ),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x090d405c),
+          color: Color(0x0d14231c),
           blurRadius: 18,
           offset: Offset(0, 5),
         ),
@@ -513,15 +658,11 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   Widget shortcut(String title, IconData icon, String route, int n) {
     final ink = dark
         ? Colors.white
-        : [
-            green,
-            const Color(0xff94511e),
-            const Color(0xff594781),
-            const Color(0xff29576e),
-          ][n % 4];
+        : [green, gold, const Color(0xff3d5a45), const Color(0xff8a5a2b)][n %
+              4];
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => go(route),
@@ -736,7 +877,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       color: colors.surface,
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.all(6),
+        minimum: const EdgeInsets.all(8),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * .4,
@@ -900,7 +1041,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                   constraints: BoxConstraints(maxWidth: split ? 1100 : 780),
                   child: SingleChildScrollView(
                     key: ValueKey((path, d['stage'])),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     child: _Arrival(
                       child: stack([
                         if (!child &&
@@ -986,7 +1127,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                     ),
                                 ]),
                               ),
-                              const SizedBox(width: 20),
+                              const SizedBox(width: 16),
                               Expanded(child: stack(items)),
                             ],
                           )
@@ -1012,7 +1153,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       bottomNavigationBar: welcome && !child && d['stage'] == 0
           ? SafeArea(
               top: false,
-              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: btn(l.next, () => save((x) => x['stage'] = 1)),
             )
           : root && !wide
@@ -1115,12 +1256,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ),
         ),
       LinearProgressIndicator(value: (stage + 1) / 8),
-      if (stage != 0) const SizedBox(height: 20),
+      if (stage != 0) const SizedBox(height: 16),
       ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: CustomPaint(
-          painter: Horizon(Directionality.of(context) == TextDirection.rtl),
-          child: const SizedBox(height: 135),
+        borderRadius: BorderRadius.circular(20),
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: Horizon(Directionality.of(context) == TextDirection.rtl),
+            child: const SizedBox(height: 136),
+          ),
         ),
       ),
       Center(
@@ -1313,7 +1456,7 @@ class _Arrival extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (_, value, content) => Transform.translate(
         offset: Offset(0, 14 * (1 - value)),
-        child: Opacity(opacity: .65 + .35 * value, child: content),
+        child: content,
       ),
       child: child,
     );

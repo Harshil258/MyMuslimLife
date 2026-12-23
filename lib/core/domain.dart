@@ -181,6 +181,10 @@ class Entry {
 class Agenda {
   final Data data;
   Agenda(this.data);
+  // Memoized per Agenda instance; Home keeps one Agenda per data
+  // revision, so caches are exact and die with the revision.
+  final _onCache = <DateTime, List<Entry>>{};
+  final _prayerCache = <(String, DateTime), TZDateTime?>{};
   Location get zone {
     final name = cities[data['city']]?.$1 ?? data['zone'];
     return timeZoneDatabase.locations[name] ?? UTC;
@@ -189,10 +193,11 @@ class Agenda {
   String monthKey(DateTime d) => "${data['city']}|${iso(d).substring(0, 7)}";
   int dateAdjustment(DateTime d) =>
       data['dateRevisions']?[monthKey(d)]?['offset'] ?? data['adjust'] ?? 0;
-  TZDateTime? prayer(String name, DateTime day) {
-    final v = data['table']?['days']?[iso(day)]?[name];
-    return v == null ? null : wall(zone, day, v);
-  }
+  TZDateTime? prayer(String name, DateTime day) =>
+      _prayerCache.putIfAbsent((name, day), () {
+        final v = data['table']?['days']?[iso(day)]?[name];
+        return v == null ? null : wall(zone, day, v);
+      });
 
   Entry? resolve(Data task, DateTime d) {
     if (occurrenceNumber(task, d) == null ||
@@ -289,7 +294,10 @@ class Agenda {
     ]);
   }
 
-  List<Entry> on(DateTime day) {
+  List<Entry> on(DateTime day) =>
+      _onCache.putIfAbsent(day, () => _onUncached(day));
+
+  List<Entry> _onUncached(DateTime day) {
     final result = <Entry>[];
     for (final task in data['tasks']) {
       // A fixed instant can cross two civil dates when switching zones.

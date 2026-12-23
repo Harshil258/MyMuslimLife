@@ -83,7 +83,9 @@ class _CompassState extends State<Compass> with WidgetsBindingObserver {
               aspectRatio: 1,
               child: Transform.rotate(
                 angle: -(heading ?? 0) * math.pi / 180,
-                child: CustomPaint(painter: BearingDial(widget.bearing)),
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: BearingDial(widget.bearing)),
+                ),
               ),
             ),
           ),

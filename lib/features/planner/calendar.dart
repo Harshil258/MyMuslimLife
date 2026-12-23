@@ -67,7 +67,7 @@ extension PlanCalendar on Home {
             child: Material(
               color: bg,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
+                borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
                   width: 1.3,
                   color: date == today && !selected
@@ -79,7 +79,7 @@ extension PlanCalendar on Home {
               child: InkWell(
                 onTap: () => choose(date),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -106,7 +106,7 @@ extension PlanCalendar on Home {
                           '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
                           style: TextStyle(color: ink, fontSize: 11),
                         ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       SizedBox(
                         height: 5,
                         child: Row(
@@ -141,9 +141,9 @@ extension PlanCalendar on Home {
 
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(20),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         child: stack([
           Row(
             children: [
@@ -269,7 +269,7 @@ extension PlanCalendar on Home {
       for (final entry in entries) entry.$2,
       if (es.isEmpty)
         panel([
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Center(
             child: CircleAvatar(
               radius: 24,

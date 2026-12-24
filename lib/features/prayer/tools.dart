@@ -302,7 +302,7 @@ extension Tools on Home {
                         builder: (_, _, _) => Semantics(
                           liveRegion: true,
                           label:
-                              '${l.upcoming} · ${when.difference(now).toString().split('.').first}',
+                              '${l.upcoming} · ${when!.difference(now).toString().split('.').first}',
                           child: ExcludeSemantics(
                             child: Text(
                               when.difference(now).toString().split('.').first,

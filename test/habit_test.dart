@@ -166,7 +166,7 @@ void main() {
       isFalse,
     );
     final log = <String, dynamic>{
-      for (var i = 5; i <= 9; i++) iso(monday.subtract(Duration(days: i))): 31,
+      for (var i = 1; i <= 5; i++) iso(monday.subtract(Duration(days: i))): 31,
     };
     expect(
       prayerStreakWithGrace(

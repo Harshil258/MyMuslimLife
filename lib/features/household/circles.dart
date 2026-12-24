@@ -821,8 +821,24 @@ extension Circles on Home {
         ),
       ),
       Center(child: heading(l.plus)),
+      // Honest shell: basics stay free forever, premium not yet sold.
+      // No checkout affordance until real Play billing exists.
+      for (final f in [l.prayer, l.qibla, l.tasbih, l.calendar, l.ramadan])
+        ListTile(
+          dense: true,
+          leading: const Icon(Icons.check_circle_outline),
+          title: Text(f),
+          trailing: Text(l.local),
+        ),
+      const Divider(),
+      for (final f in [l.journal, l.circle, l.focus, l.review])
+        ListTile(
+          dense: true,
+          leading: const Icon(Icons.workspace_premium_outlined),
+          title: Text(f),
+          trailing: Text(l.plus),
+        ),
       Text(l.unavailable, textAlign: TextAlign.center),
-      Text(l.local, textAlign: TextAlign.center),
       btn(l.guest, () => go('/today')),
     ]),
   ];

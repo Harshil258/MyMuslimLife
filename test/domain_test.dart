@@ -52,4 +52,18 @@ void main() {
       );
     },
   );
+
+  test('special days upcoming sorted with countdown', () {
+    final days = upcomingIslamicDays(DateTime.utc(2026, 12, 24));
+    expect(days.length, 5);
+    for (var i = 1; i < days.length; i++) {
+      expect(days[i].$3, greaterThanOrEqualTo(days[i - 1].$3));
+    }
+    expect(days.first.$3, greaterThanOrEqualTo(0));
+  });
+  test('prayer streak grace for incomplete today', () {
+    final log = {'2026-12-22': 31, '2026-12-23': 31, '2026-12-24': 7};
+    expect(prayerStreak(log, DateTime.utc(2026, 12, 24)), 2);
+    expect(prayerDaysPresent(log, DateTime.utc(2026, 12, 24)), 3);
+  });
 }

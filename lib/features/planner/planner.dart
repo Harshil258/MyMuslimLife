@@ -73,6 +73,86 @@ extension Planner on Home {
     ];
   }
 
+  /// Daily habit loop: five prayer dots (tap to mark, shame-free),
+  /// ring progress, streak with grace, next Islamic day countdown and
+  /// a Friday Jumu'ah banner. Reuses existing strings; day names are
+  /// proper nouns. No red, no reset-to-zero pressure.
+  Widget habitPanel() {
+    final log = Map<String, dynamic>.from((d['prayerLog'] as Map?) ?? {});
+    final mask = (log[iso(today)] as int?) ?? 0;
+    final marked = [0, 1, 2, 3, 4].where((i) => mask & (1 << i) != 0).length;
+    final streak = prayerStreak(log, today);
+    final present = prayerDaysPresent(log, today);
+    final next = upcomingIslamicDays(
+      today,
+      adjust: agenda.dateAdjustment(today),
+      count: 1,
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return panel([
+      row([
+        heading(l.prayer),
+        Text(
+          '$marked / 5',
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+      ]),
+      LinearProgressIndicator(
+        value: marked / 5,
+        minHeight: 8,
+        borderRadius: BorderRadius.circular(8),
+        color: scheme.primary,
+        backgroundColor: scheme.surfaceContainerHighest,
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (i, name) in names.take(5).indexed)
+            FilterChip(
+              label: Text(name),
+              selected: mask & (1 << i) != 0,
+              showCheckmark: true,
+              onSelected: (v) => save(
+                (x) {
+                  final m = Map<String, dynamic>.from(
+                    (x['prayerLog'] as Map?) ?? {},
+                  );
+                  final cur = (m[iso(today)] as int?) ?? 0;
+                  m[iso(today)] = v ? cur | (1 << i) : cur & ~(1 << i);
+                  final cutoff = iso(today.subtract(const Duration(days: 400)));
+                  m.removeWhere((k, _) => k.compareTo(cutoff) < 0);
+                  x['prayerLog'] = m;
+                },
+                null,
+                false,
+              ),
+            ),
+        ],
+      ),
+      if (streak > 0 || present > 0)
+        Text(
+          [
+            if (streak > 0) '🔥 $streak',
+            '$present · ${l.calendar}',
+          ].join('   '),
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      if (today.weekday == DateTime.friday)
+        link("Jumu'ah", Icons.mosque_outlined, () => go('/tools/prayer')),
+      if (next.isNotEmpty)
+        link(
+          next.first.$1,
+          Icons.nightlight_outlined,
+          () => go('/tools/hijri'),
+          '${stamp(next.first.$2)} · ${next.first.$3} ${l.estimate}',
+        ),
+    ]);
+  }
+
   bool get paused => (d['pause'] ?? 0) > now.millisecondsSinceEpoch;
   List<Widget> dashboard() {
     final entries = agenda
@@ -145,7 +225,7 @@ extension Planner on Home {
             children: [
               Expanded(
                 child: Text(
-                  '${stamp(today)}   ·   ${agenda.zone.name}',
+                  '${stamp(today)}   ·   ${localDateLabel(today)} AH   ·   ${agenda.zone.name}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -158,6 +238,7 @@ extension Planner on Home {
           ),
         ),
       ),
+      habitPanel(),
       ...content,
       if (d['trip'] != null)
         link(l.backHome, Icons.flight_land, endTrip, tripLine),

@@ -91,7 +91,7 @@ void main() {
       // Delete entry
       await t.tap(find.byIcon(Icons.delete_outline).first);
       await t.pumpAndSettle();
-      await _tap(t, 'Continue');
+      await _tap(t, 'Delete');
       expect((life.data['journal'] as List).length, 0);
 
       // Back to /space -> W04 Quiet timer

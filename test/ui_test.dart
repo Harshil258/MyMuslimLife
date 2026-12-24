@@ -125,7 +125,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['tasks'].single['title'], 'Study');
     expect(find.text('Today'), findsWidgets);
   });
@@ -269,7 +269,7 @@ void main() {
     await tap(t, 'Pause');
     expect(life.data['end'], isNull);
     await tap(t, 'Reset');
-    await tap(t, 'Continue');
+    await tap(t, 'Reset');
     expect(find.text('25:00'), findsOneWidget);
   });
   testWidgets('Q22 pause and restore', (t) async {
@@ -277,7 +277,7 @@ void main() {
     await mount(t, life);
     await tap(t, 'Adjust your day');
     await tap(t, '4 Hours');
-    await tap(t, 'Continue');
+    await tap(t, 'Private pause');
     expect(life.data['pause'], isNotNull);
     await tap(t, 'Restore');
     expect(life.data['pause'], isNull);
@@ -381,7 +381,7 @@ void main() {
       await tap(t, 'Cancel');
       expect(life.data['table'], isNotNull);
       await tap(t, 'Remove timetable');
-      await tap(t, 'Continue');
+      await tap(t, 'Remove timetable');
       expect(life.data['table'], isNull);
       expect(life.data['alerts'], isEmpty);
       expect(life.data['tasks'], hasLength(1));
@@ -409,7 +409,7 @@ void main() {
     expect(life.data['ramadan'], true);
     expect(find.text('Iftar'), findsWidgets);
     await tap(t, '+1');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['adjust'], 1);
   });
   testWidgets('Q04 unresolved, complete, undo and delete', (t) async {
@@ -421,7 +421,7 @@ void main() {
     await tap(t, 'Relative to prayer or meal');
     await tap(t, 'Preview');
     expect(find.textContaining('Unavailable'), findsWidgets);
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     await t.ensureVisible(find.byType(Checkbox));
     await t.tap(find.byType(Checkbox));
     await t.pumpAndSettle();
@@ -429,7 +429,7 @@ void main() {
     await tap(t, 'Undo');
     await tap(t, 'Walk');
     await tap(t, 'Delete');
-    await tap(t, 'Continue');
+    await tap(t, 'Delete');
     expect(life.data['tasks'].single['skip'], hasLength(1));
   });
   testWidgets('Q28 guardian setup, enter, incorrect PIN and delayed exit', (
@@ -478,7 +478,7 @@ void main() {
     await tap(t, 'Continue');
     expect(life.data['city'], 'Dhaka');
     await tap(t, 'Erase all local data?');
-    await tap(t, 'Continue');
+    await tap(t, 'Delete');
     expect(life.data['stage'], 0);
     expect(life.data['city'], isNull);
   });
@@ -500,7 +500,7 @@ void main() {
     await tap(t, '1.5×');
     expect(life.data['speed'], 3);
     await tap(t, 'Reset');
-    await tap(t, 'Continue');
+    await tap(t, 'Reset');
     expect(life.data['speed'], isNull);
     await tap(t, 'Search');
     await t.enterText(find.byType(TextField).last, 'xyz');
@@ -545,7 +545,7 @@ void main() {
         'BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Meet\nUID:meeting-1\nDTSTART:20261201T163000Z\nDTEND:20261201T170000Z\nEND:VEVENT\nEND:VCALENDAR',
       );
       await tap(t, 'Preview');
-      if (i == 0) await tap(t, 'Continue');
+      if (i == 0) await tap(t, 'Save');
     }
     expect(life.data['tasks'], hasLength(1));
     expect(find.text('Already imported'), findsOneWidget);
@@ -561,7 +561,7 @@ void main() {
     await tap(t, 'Weekly');
     await tap(t, 'Number of occurrences');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['tasks'].single['count'], 3);
     expect(life.data['tasks'].single['category'], 2);
   });
@@ -573,7 +573,7 @@ void main() {
     await enter(t, 'Typing');
     await tap(t, 'Cancel');
     expect(find.text('Discard changes?'), findsOneWidget);
-    await tap(t, 'Continue');
+    await tap(t, 'Discard changes');
     expect(life.data['tasks'], isEmpty);
   });
   testWidgets(
@@ -610,7 +610,7 @@ void main() {
     await tap(t, 'Meal planning settings');
     await tap(t, '15');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['mealLead']['Iftar'], 15);
     expect(life.desiredAlarms(), isEmpty);
     expect(find.text('Share meal times'), findsNothing);
@@ -623,7 +623,7 @@ void main() {
     await enter(t, 'Errands');
     await tap(t, 'Lists');
     await tap(t, 'Save');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['lists'].single['name'], 'Errands');
     expect(life.data['tasks'], isEmpty);
     expect(find.text('Errands'), findsOneWidget);
@@ -637,13 +637,13 @@ void main() {
     await t.pumpAndSettle();
     await enter(t, 'Tea');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     await tap(t, 'Plan');
     await tap(t, 'Unfinished tasks');
     await tap(t, 'Move to tomorrow');
     await tap(t, 'Tea');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Move to tomorrow');
     expect(life.data['tasks'].length, 2);
     await tap(t, 'Undo');
     expect(life.data['tasks'].length, 1);
@@ -656,7 +656,7 @@ void main() {
     await t.pumpAndSettle();
     await enter(t, 'Coffee');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     await tap(t, 'Adjust your day');
     await tap(t, 'Busy day');
     await tap(t, 'Coffee');
@@ -680,7 +680,7 @@ void main() {
     await tap(t, 'Adjust your day');
     await tap(t, 'Night shift');
     await tap(t, 'Preview');
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['shift']['from'], 1320);
     expect(life.data['tasks'], isEmpty);
   });
@@ -721,7 +721,7 @@ void main() {
     await t.tap(find.byIcon(Icons.person_outline));
     await t.pumpAndSettle();
     await tap(t, 'Find a nearby city once');
-    await tap(t, 'Continue');
+    await tap(t, 'Find a nearby city once');
     expect(life.data['city'], 'London');
     await tap(t, 'Continue');
     expect(life.data['city'], 'Dhaka');
@@ -782,7 +782,7 @@ void main() {
     await tap(t, '+1');
     await tap(t, 'Preview');
     expect(life.data['dateRevisions'], isNull);
-    await tap(t, 'Continue');
+    await tap(t, 'Save');
     expect(life.data['dateRevisions']['London|2026-03']['offset'], 1);
     expect(life.data['table'], isNull);
     await t.pump(const Duration(seconds: 5));
@@ -793,7 +793,7 @@ void main() {
     await t.tap(sourceTile);
     await t.pumpAndSettle();
     await tap(t, 'Delete');
-    await tap(t, 'Continue');
+    await tap(t, 'Delete');
     expect(life.data['dateRevisions'], isEmpty);
   });
   testWidgets('P03 optional lunar dates in large text agenda', (t) async {
@@ -827,7 +827,7 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, 'Clear delivered notifications');
     expect(cleared, 0);
-    await tap(t, 'Continue');
+    await tap(t, 'Clear delivered notifications');
     expect(cleared, 1);
   });
   testWidgets('Q26 export needs a second confirmation and defaults to titles', (
@@ -861,9 +861,9 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, 'Export a readable JSON file');
     await tap(t, 'Task');
-    await tap(t, 'Continue');
+    await tap(t, 'Export a readable JSON file');
     expect(writes, isEmpty);
-    await tap(t, 'Continue');
+    await tap(t, 'Export a readable JSON file');
     expect(writes.single, contains('Study'));
     expect(writes.single, isNot(contains('hidden content')));
   });
@@ -875,7 +875,7 @@ void main() {
     await tap(t, 'Delhi');
     await tap(t, 'Preview');
     expect(life.data['city'], 'London');
-    await tap(t, 'Continue');
+    await tap(t, 'Temporary trip');
     expect(life.data['city'], 'Delhi');
     await t.ensureVisible(find.byType(BackButton).first);
     await t.pumpAndSettle();
@@ -883,7 +883,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Today'), findsWidgets);
     await tap(t, 'Return home');
-    await tap(t, 'Continue');
+    await tap(t, 'Return home');
     expect(life.data['city'], 'London');
     expect(life.data['trip'], isNull);
   });

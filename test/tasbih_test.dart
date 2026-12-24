@@ -67,7 +67,7 @@ void main() {
 
       await _tap(t, 'Reset');
       expect(find.text('Reset counter to zero?'), findsOneWidget);
-      await _tap(t, 'Continue');
+      await _tap(t, 'Reset');
 
       expect(find.text('0 / 12'), findsOneWidget);
       expect(life.data['tasbih']['count'], 0);

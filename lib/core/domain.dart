@@ -553,3 +553,65 @@ void returnHome(Data state) {
     }
   }
 }
+
+/// Widely observed Islamic days as (Hijri month, day, name). Names are
+/// proper nouns; dates use the tabular civil estimate and must always be
+/// shown with the estimate label (local moon sighting may differ ±1-2).
+/// Tradition-varying observances are deliberately excluded pending a
+/// product/scholar decision; Laylat al-Qadr is never pinpointed.
+const islamicDays = <(int, int, String)>[
+  (1, 1, 'Islamic New Year'),
+  (1, 10, 'Ashura'),
+  (3, 12, 'Mawlid'),
+  (7, 27, 'Isra and Miraj'),
+  (8, 15, "Shab-e-Barat"),
+  (9, 1, 'Ramadan begins'),
+  (10, 1, 'Eid al-Fitr'),
+  (12, 9, 'Day of Arafah'),
+  (12, 10, 'Eid al-Adha'),
+];
+
+/// Next occurrences of [islamicDays] on/after [from], soonest first.
+/// [adjust] is the user's Hijri day offset (-2..+2).
+List<(String, DateTime, int)> upcomingIslamicDays(
+  DateTime from, {
+  int adjust = 0,
+  int count = 5,
+}) {
+  final start = civil(from);
+  final found = <(String, DateTime, int)>[];
+  final seen = <String>{};
+  for (var i = 0; i <= 400 && found.length < count; i++) {
+    final day = start.add(Duration(days: i));
+    final h = hijri(day.add(Duration(days: adjust)));
+    for (final e in islamicDays) {
+      if (h.$2 == e.$1 && h.$3 == e.$2 && seen.add(e.$3)) {
+        found.add((e.$3, day, i));
+      }
+    }
+  }
+  return found;
+}
+
+/// Shame-free prayer streak: consecutive days ending today (or yesterday,
+/// so an incomplete today never breaks it) with all five prayers marked.
+/// [log] maps ISO date -> bitmask of the five prayers.
+int prayerStreak(Map<String, dynamic> log, DateTime today) {
+  bool full(DateTime d) => ((log[iso(d)] as int?) ?? 0) & 31 == 31;
+  var day = civil(today);
+  if (!full(day)) day = day.subtract(const Duration(days: 1));
+  var streak = 0;
+  while (full(day)) {
+    streak++;
+    day = day.subtract(const Duration(days: 1));
+  }
+  return streak;
+}
+
+/// Days present this month (any prayer marked) — frequency, not pressure.
+int prayerDaysPresent(Map<String, dynamic> log, DateTime today) {
+  final prefix = iso(today).substring(0, 7);
+  return log.entries
+      .where((e) => e.key.startsWith(prefix) && ((e.value as int?) ?? 0) != 0)
+      .length;
+}

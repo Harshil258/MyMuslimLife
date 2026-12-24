@@ -480,28 +480,28 @@ extension Tools on Home {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        names[i],
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          names[i],
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      time(agenda.prayer(p, day)),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                      Text(
+                        time(agenda.prayer(p, day)),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.chevron_right),
-                  ],
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right),
+                    ],
                   ),
                 ),
               ),
@@ -623,9 +623,7 @@ extension Tools on Home {
                               l.today,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           const SizedBox(width: 8),
@@ -651,9 +649,7 @@ extension Tools on Home {
                               Text(
                                 '${names[i]} · ${time(schedule.prayer(p, date))}',
                                 style: const TextStyle(
-                                  fontFeatures: [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
                           ],
@@ -999,6 +995,19 @@ extension Tools on Home {
               await save((x) => x['adjust'] = i - 2);
           }),
       ], 1),
+      panel([
+        heading(l.calendar),
+        for (final e in upcomingIslamicDays(
+          day,
+          adjust: agenda.dateAdjustment(day),
+        ))
+          link(
+            e.$1,
+            Icons.nightlight_outlined,
+            () {},
+            '${stamp(e.$2)} · ${e.$3} · ${l.estimate}',
+          ),
+      ]),
       if (ramadan) ...[
         toggle(
           l.ramadan,
@@ -1044,8 +1053,7 @@ extension Tools on Home {
                   label: Text(l.add),
                 ),
             ]),
-          if (d['table'] == null && d['city'] != null)
-            btn(l.load, importTable),
+          if (d['table'] == null && d['city'] != null) btn(l.load, importTable),
           link(l.lists, Icons.checklist, () => go('/plan/lists')),
         ],
       ],
@@ -1101,99 +1109,101 @@ extension Tools on Home {
         behavior: HitTestBehavior.opaque,
         onTap: increment,
         child: panel([
-        if (phrase.isNotEmpty)
+          if (phrase.isNotEmpty)
+            Center(
+              child: Text(
+                phrase,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           Center(
-            child: Text(phrase, style: Theme.of(context).textTheme.titleMedium),
-          ),
-        Center(
-          child: Semantics(
-            button: true,
-            liveRegion: true,
-            onTap: increment,
-            label: '${l.tasbihCount}: ${digits.format(count)}',
-            child: ExcludeSemantics(
-              child: InkWell(
-              borderRadius: BorderRadius.circular(80),
+            child: Semantics(
+              button: true,
+              liveRegion: true,
               onTap: increment,
-              child: Container(
-                width: MediaQuery.textScalerOf(context).scale(14) > 18
-                    ? double.infinity
-                    : 210,
-                constraints: const BoxConstraints(minHeight: 210),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 36,
-                ),
-                decoration: BoxDecoration(
+              label: '${l.tasbihCount}: ${digits.format(count)}',
+              child: ExcludeSemantics(
+                child: InkWell(
                   borderRadius: BorderRadius.circular(80),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 3,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      digits.format(count),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                  onTap: increment,
+                  child: Container(
+                    width: MediaQuery.textScalerOf(context).scale(14) > 18
+                        ? double.infinity
+                        : 210,
+                    constraints: const BoxConstraints(minHeight: 210),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 36,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(80),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
                       ),
                     ),
-                    if (target > 0)
-                      Text(
-                        '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontFeatures: [FontFeature.tabularFigures()],
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          digits.format(count),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                    const SizedBox(height: 8),
-                    Text(l.tasbihCount, textAlign: TextAlign.center),
-                  ],
+                        if (target > 0)
+                          Text(
+                            '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        Text(l.tasbihCount, textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-              ),
-            ),
           ),
-        ),
-        if (target > 0)
-          LinearProgressIndicator(value: (count / target).clamp(0.0, 1.0)),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: tasbihUndo.isEmpty
-                    ? null
-                    : () async {
-                        final prev = tasbihUndo.removeLast();
-                        await updateTasbih(prev);
-                      },
-                icon: const Icon(Icons.undo),
-                label: Text(l.undo),
+          if (target > 0)
+            LinearProgressIndicator(value: (count / target).clamp(0.0, 1.0)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: tasbihUndo.isEmpty
+                      ? null
+                      : () async {
+                          final prev = tasbihUndo.removeLast();
+                          await updateTasbih(prev);
+                        },
+                  icon: const Icon(Icons.undo),
+                  label: Text(l.undo),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: count == 0
-                    ? null
-                    : () async {
-                        if (!await confirm(l.reset, l.resetConfirm)) return;
-                        tasbihUndo.add(count);
-                        await updateTasbih(0);
-                      },
-                icon: const Icon(Icons.refresh),
-                label: Text(l.reset),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: count == 0
+                      ? null
+                      : () async {
+                          if (!await confirm(l.reset, l.resetConfirm)) return;
+                          tasbihUndo.add(count);
+                          await updateTasbih(0);
+                        },
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l.reset),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ]),
       ),
       panel([
@@ -1208,16 +1218,21 @@ extension Tools on Home {
           targetIndex,
           (i) => updateTasbih(count, nextTarget: targets[i]),
         ),
-        link(l.customTarget, Icons.edit_outlined, () async {
-          final v = await input(l.customTarget, target > 0 ? '$target' : '');
-          if (v == null || !mounted) return;
-          final parsed = int.tryParse(v);
-          if (parsed == null || parsed < 1 || parsed > 9999) {
-            msg(l.invalid);
-            return;
-          }
-          await updateTasbih(count, nextTarget: parsed);
-        }, target > 0 && targetIndex < 0 ? digits.format(target) : null),
+        link(
+          l.customTarget,
+          Icons.edit_outlined,
+          () async {
+            final v = await input(l.customTarget, target > 0 ? '$target' : '');
+            if (v == null || !mounted) return;
+            final parsed = int.tryParse(v);
+            if (parsed == null || parsed < 1 || parsed > 9999) {
+              msg(l.invalid);
+              return;
+            }
+            await updateTasbih(count, nextTarget: parsed);
+          },
+          target > 0 && targetIndex < 0 ? digits.format(target) : null,
+        ),
         heading(l.phrase),
         choices(
           phrases,
@@ -1227,10 +1242,15 @@ extension Tools on Home {
             nextPhrase: phrase == phrases[i] ? '' : phrases[i],
           ),
         ),
-        link(l.phrase, Icons.edit_note, () async {
-          final v = await input(l.phrase, phrase);
-          if (v != null && mounted) await updateTasbih(count, nextPhrase: v);
-        }, phrase.isNotEmpty && !phrases.contains(phrase) ? phrase : null),
+        link(
+          l.phrase,
+          Icons.edit_note,
+          () async {
+            final v = await input(l.phrase, phrase);
+            if (v != null && mounted) await updateTasbih(count, nextPhrase: v);
+          },
+          phrase.isNotEmpty && !phrases.contains(phrase) ? phrase : null,
+        ),
         toggle(l.haptics, haptic, (v) => updateTasbih(count, nextHaptic: v)),
       ]),
     ];

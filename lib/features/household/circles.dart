@@ -43,7 +43,10 @@ extension Circles on Home {
           Text(
             outboxCount == 0
                 ? l.offlineSync
-                : '${l.offlineSync} (${outboxCount})',
+                : '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})',
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
           link(
             l.createCircle,
@@ -53,6 +56,19 @@ extension Circles on Home {
           link(l.invite, Icons.mail_outline, () => go('/circle/invite')),
           link(l.report, Icons.report_outlined, () => go('/circle/report')),
         ]),
+        if (circles.isEmpty)
+          panel([
+            Center(
+              child: CircleAvatar(
+                radius: 24,
+                backgroundColor: tone(0),
+                child: const Icon(Icons.groups_outlined),
+              ),
+            ),
+            Center(child: heading(l.circle)),
+            Text(l.local, textAlign: TextAlign.center),
+            btn(l.createCircle, () => go('/circle/new')),
+          ]),
         for (final c in circles)
           panel([
             heading(c['name'] as String? ?? ''),
@@ -150,38 +166,56 @@ extension Circles on Home {
           });
         }),
         if (circles.isEmpty)
-          btn(l.createCircle, () => go('/circle/new'))
+          OutlinedButton(
+            onPressed: () => go('/circle/new'),
+            child: Text(l.createCircle),
+          )
         else
           for (final c in circles) ...[
             heading(c['name'] as String? ?? ''),
-            btn('${l.invite} · ${c['name']}', () async {
-              final token = const Uuid().v4().substring(0, 8).toUpperCase();
-              await save((x) {
-                final list = x['circles'] as List;
-                final target = list.firstWhere((e) => e['id'] == c['id']);
-                final invites = (target['invites'] ??= <dynamic>[]) as List;
-                invites.add({
-                  'token': token,
-                  'expiresAt': now
-                      .add(const Duration(days: 2))
-                      .millisecondsSinceEpoch,
-                  'used': false,
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: const Icon(Icons.mail_outline),
+              label: Text('${l.invite} · ${c['name']}'),
+              onPressed: () async {
+                final token = const Uuid().v4().substring(0, 8).toUpperCase();
+                await save((x) {
+                  final list = x['circles'] as List;
+                  final target = list.firstWhere((e) => e['id'] == c['id']);
+                  final invites = (target['invites'] ??= <dynamic>[]) as List;
+                  invites.add({
+                    'token': token,
+                    'expiresAt': now
+                        .add(const Duration(days: 2))
+                        .millisecondsSinceEpoch,
+                    'used': false,
+                  });
+                  _queueOutbox(x, c['id'] as String, token, 1, {
+                    'type': 'create_invite',
+                    'token': token,
+                  });
                 });
-                _queueOutbox(x, c['id'] as String, token, 1, {
-                  'type': 'create_invite',
-                  'token': token,
-                });
-              });
-            }),
+              },
+            ),
             for (final inv in (c['invites'] as List? ?? const []))
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(inv['token'] as String? ?? ''),
+                title: Text(
+                  inv['token'] as String? ?? '',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
                 subtitle: Text(
-                  inv['used'] == true ? l.unavailable : l.offlineSync,
+                  inv['used'] == true
+                      ? l.unavailable
+                      : '${l.until} · ${stamp(DateTime.fromMillisecondsSinceEpoch((inv['expiresAt'] as int?) ?? 0))}',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
                   children: [
                     IconButton(
                       tooltip: MaterialLocalizations.of(
@@ -197,6 +231,11 @@ extension Circles on Home {
                     ),
                     IconButton(
                       tooltip: l.remove,
+                      color: Theme.of(context).colorScheme.error,
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => save((x) {
                         final list = x['circles'] as List;
@@ -220,7 +259,11 @@ extension Circles on Home {
     final c = _findCircle(circleId);
     if (c == null)
       return [
-        panel([Text(l.unavailable)]),
+        panel([
+          Center(child: heading(l.unavailable)),
+          Text(l.local, textAlign: TextAlign.center),
+          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+        ]),
       ];
     final allEvents = (c['events'] as List? ?? const []);
     const statuses = ['', 'pending', 'accepted', 'declined'];
@@ -231,7 +274,6 @@ extension Circles on Home {
     return [
       panel([
         heading(c['name'] as String? ?? ''),
-        Text(l.offlineSync),
         choices(
           [l.all, l.savedTime, l.accept, l.decline],
           circleFilter,
@@ -262,7 +304,16 @@ extension Circles on Home {
         }),
       ]),
       if (events.isEmpty)
-        panel([Text(l.empty)])
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(0),
+              child: const Icon(Icons.event_outlined),
+            ),
+          ),
+          Center(child: heading(l.empty)),
+        ])
       else
         for (final ev in events)
           panel([
@@ -270,7 +321,11 @@ extension Circles on Home {
               ev['title'] as String? ?? '',
               Icons.event_outlined,
               () => go('/circle/$circleId/item/${ev['id']}'),
-              '${ev['date']} · ${ev['zone']} · ${ev['status']}',
+              '${stamp(date(ev['date'] as String))} · ${ev['zone']} · ${ev['status'] == 'accepted'
+                  ? l.accept
+                  : ev['status'] == 'declined'
+                  ? l.decline
+                  : l.savedTime}',
             ),
           ]),
     ];
@@ -280,14 +335,17 @@ extension Circles on Home {
     final c = _findCircle(circleId);
     if (c == null)
       return [
-        panel([Text(l.unavailable)]),
+        panel([
+          Center(child: heading(l.unavailable)),
+          Text(l.local, textAlign: TextAlign.center),
+          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+        ]),
       ];
     final items = (c['items'] as List? ?? const []);
     final members = (c['members'] as List? ?? const []);
     return [
       panel([
         heading(c['name'] as String? ?? ''),
-        Text(l.offlineSync),
         btn(l.add, () async {
           final title = await input(l.title);
           if (title == null) return;
@@ -311,7 +369,16 @@ extension Circles on Home {
         }),
       ]),
       if (items.isEmpty)
-        panel([Text(l.empty)])
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(0),
+              child: const Icon(Icons.checklist_outlined),
+            ),
+          ),
+          Center(child: heading(l.empty)),
+        ])
       else
         for (final (idx, item) in items.indexed)
           panel([
@@ -319,9 +386,9 @@ extension Circles on Home {
               contentPadding: EdgeInsets.zero,
               value: item['done'] == true,
               title: Text(item['title'] as String? ?? ''),
-              subtitle: Text(
-                'v${item['version'] ?? 1}${item['assignee'] != null ? ' · ${item['assignee']}' : ''} · ${l.offlineSync}',
-              ),
+              subtitle: item['assignee'] == null
+                  ? null
+                  : Text(item['assignee'] as String),
               onChanged: (v) => save((x) {
                 final target = (x['circles'] as List).firstWhere(
                   (e) => e['id'] == circleId,
@@ -396,14 +463,17 @@ extension Circles on Home {
     final c = _findCircle(circleId);
     if (c == null)
       return [
-        panel([Text(l.unavailable)]),
+        panel([
+          Center(child: heading(l.unavailable)),
+          Text(l.local, textAlign: TextAlign.center),
+          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+        ]),
       ];
     final members = (c['members'] as List? ?? const []);
     final ownerCount = members.where((m) => m['role'] == 'owner').length;
     return [
       panel([
         heading(c['name'] as String? ?? ''),
-        Text(l.offlineSync),
         btn(l.add, () async {
           final name = await input(l.nickname);
           if (name == null) return;
@@ -432,7 +502,12 @@ extension Circles on Home {
                 msg(l.unavailable);
                 return;
               }
-              await save((x) {
+              if (!await confirm(
+                l.members,
+                '${m['name']} · ${m['role']} → $nextRole',
+              ))
+                return;
+              final saved = await save((x) {
                 final target = (x['circles'] as List).firstWhere(
                   (e) => e['id'] == circleId,
                 );
@@ -443,11 +518,21 @@ extension Circles on Home {
                   'role': nextRole,
                 });
               });
+              if (saved && mounted) msg('${m['name']} · $nextRole');
             },
-            trailing: m['role'] == 'owner' && ownerCount <= 1
-                ? null
-                : IconButton(
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                const Icon(Icons.swap_horiz_outlined),
+                if (!(m['role'] == 'owner' && ownerCount <= 1))
+                  IconButton(
                     tooltip: l.block,
+                    color: Theme.of(context).colorScheme.error,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     icon: const Icon(Icons.block),
                     onPressed: () async {
                       if (!await confirm(l.block, m['name'] as String?)) return;
@@ -462,8 +547,16 @@ extension Circles on Home {
                       });
                     },
                   ),
+              ],
+            ),
           ),
+        const SizedBox(height: 8),
         OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
+            minimumSize: const Size(48, 48),
+          ),
           onPressed: () async {
             if (!await confirm(l.leave, c['name'] as String?)) return;
             await save((x) {
@@ -482,7 +575,11 @@ extension Circles on Home {
     final c = _findCircle(circleId);
     if (c == null)
       return [
-        panel([Text(l.unavailable)]),
+        panel([
+          Center(child: heading(l.unavailable)),
+          Text(l.local, textAlign: TextAlign.center),
+          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+        ]),
       ];
     final ev = (c['events'] as List? ?? const []).cast<Data?>().firstWhere(
       (e) => e?['id'] == itemId,
@@ -490,13 +587,27 @@ extension Circles on Home {
     );
     if (ev == null)
       return [
-        panel([Text(l.unavailable)]),
+        panel([
+          Center(child: heading(l.unavailable)),
+          Text(l.local, textAlign: TextAlign.center),
+          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+        ]),
       ];
     return [
       panel([
         heading(ev['title'] as String? ?? ''),
-        Text('${ev['date']} · ${ev['zone']}'),
-        Text('${ev['status']} · v${ev['version'] ?? 1}'),
+        Text('${stamp(date(ev['date'] as String))} · ${ev['zone']}'),
+        Text(
+          ev['status'] == 'accepted'
+              ? l.accept
+              : ev['status'] == 'declined'
+              ? l.decline
+              : l.savedTime,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         Row(
           children: [
             Expanded(
@@ -517,7 +628,7 @@ extension Circles on Home {
                 child: Text(l.accept),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
                 onPressed: () => save((x) {
@@ -566,9 +677,14 @@ extension Circles on Home {
                 child: Text(l.edit),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                  side: BorderSide(color: Theme.of(context).colorScheme.error),
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: () async {
                   if (!await confirm(l.remove, ev['title'] as String?)) return;
                   final deleted = await save((x) {
@@ -620,12 +736,19 @@ extension Circles on Home {
             });
           });
         }),
+        if (reports.isEmpty) Text(l.empty),
         for (final r in reports)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.shield_outlined),
             title: Text(r['reason'] as String? ?? ''),
-            subtitle: Text(l.offlineSync),
+            subtitle: Text(
+              stamp(
+                DateTime.fromMillisecondsSinceEpoch(
+                  (r['created'] as int?) ?? 0,
+                ),
+              ),
+            ),
           ),
       ]),
     ];
@@ -633,10 +756,25 @@ extension Circles on Home {
 
   List<Widget> accountSignIn() => [
     panel([
-      heading(l.signIn),
-      Text(l.local),
-      Text(l.offlineSync),
-      btn(l.guest, () => go('/account')),
+      Center(
+        child: CircleAvatar(
+          radius: 24,
+          backgroundColor: tone(0),
+          child: const Icon(Icons.person_outline),
+        ),
+      ),
+      Center(child: heading(l.guest)),
+      Text(l.local, textAlign: TextAlign.center),
+      Text(l.privacyInfo),
+      Text(
+        '${l.signIn} · ${l.unavailable}',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      btn(l.guest, () => go('/today')),
     ]),
   ];
 
@@ -645,15 +783,28 @@ extension Circles on Home {
     return [
       panel([
         heading(l.account),
-        Text(l.local),
         Text(
-          outboxCount == 0 ? l.offlineSync : '${l.offlineSync} ($outboxCount)',
+          l.local,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-        link(l.signIn, Icons.login, () => go('/account/sign-in')),
+        Text(l.privacyInfo),
+        Text(
+          outboxCount == 0
+              ? l.offlineSync
+              : '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})',
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+        link(
+          l.signIn,
+          Icons.login,
+          () => go('/account/sign-in'),
+          '${l.guest} · ${l.local}',
+        ),
         link(
           l.plus,
           Icons.workspace_premium_outlined,
           () => go('/account/plus'),
+          l.unavailable,
         ),
         link(l.exportData, Icons.download_outlined, () => go('/settings')),
       ]),
@@ -661,7 +812,19 @@ extension Circles on Home {
   }
 
   List<Widget> accountPlus() => [
-    panel([heading(l.plus), Text(l.unavailable), Text(l.offlineSync)]),
+    panel([
+      Center(
+        child: CircleAvatar(
+          radius: 24,
+          backgroundColor: tone(1),
+          child: const Icon(Icons.workspace_premium_outlined),
+        ),
+      ),
+      Center(child: heading(l.plus)),
+      Text(l.unavailable, textAlign: TextAlign.center),
+      Text(l.local, textAlign: TextAlign.center),
+      btn(l.guest, () => go('/today')),
+    ]),
   ];
 }
 
@@ -690,24 +853,28 @@ class _CreateCircleFormState extends State<_CreateCircleForm> {
     final l = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.offlineSync),
-            const SizedBox(height: 12),
+            Text(
+              l.createCircle,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: name,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: l.title),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             TextField(
               controller: purpose,
               decoration: InputDecoration(labelText: l.circlePurpose),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: busy || name.text.trim().isEmpty
                   ? null
                   : () async {
@@ -723,6 +890,17 @@ class _CreateCircleFormState extends State<_CreateCircleForm> {
                     },
               child: Text(l.save),
             ),
+            if (name.text.trim().isEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${l.title} · ${l.invalid}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text(l.offlineSync),
           ],
         ),
       ),

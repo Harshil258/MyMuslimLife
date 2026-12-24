@@ -79,58 +79,67 @@ extension PlanCalendar on Home {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => choose(date),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!month)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            strings.narrowWeekdays[date.weekday % 7],
-                            style: TextStyle(color: ink, fontSize: 12),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!month)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              strings.narrowWeekdays[date.weekday % 7],
+                              style: TextStyle(color: ink, fontSize: 12),
+                            ),
+                          ),
+                        Text(
+                          digits.format(date.day),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: date.month == day.month || !month
+                                ? ink
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                      Text(
-                        digits.format(date.day),
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: date.month == day.month || !month
-                              ? ink
-                              : ink.withAlpha(150),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (lunar)
-                        Text(
-                          '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
-                          style: TextStyle(color: ink, fontSize: 12),
-                        ),
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        height: 5,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 3,
-                          children: [
-                            for (final e in list.take(3))
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? Theme.of(context).colorScheme.secondary
-                                      : e.task['mode'] == 2
-                                      ? Theme.of(context).colorScheme.secondary
-                                      : Theme.of(context).colorScheme.primary,
-                                  shape: BoxShape.circle,
+                        if (lunar)
+                          Text(
+                            '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
+                            style: TextStyle(color: ink, fontSize: 12),
+                          ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: 5,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 4,
+                            children: [
+                              for (final e in list.take(3))
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.secondary
+                                        : e.task['mode'] == 2
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.secondary
+                                        : Theme.of(context).colorScheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -142,9 +151,9 @@ extension PlanCalendar on Home {
 
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+        padding: const EdgeInsets.all(16),
         child: stack([
           Row(
             children: [
@@ -159,13 +168,22 @@ extension PlanCalendar on Home {
                     final v = await pick(day);
                     if (v != null && mounted) choose(v);
                   },
-                  child: Text(
-                    DateFormat.yMMMM(lang).format(day),
-                    style: const TextStyle(
-                      fontFamily: 'Editorial',
-                      fontSize: 23,
-                    ),
-                    textAlign: TextAlign.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          DateFormat.yMMMM(lang).format(day),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.expand_more, size: 20),
+                    ],
                   ),
                 ),
               ),
@@ -236,14 +254,54 @@ extension PlanCalendar on Home {
       if (at != null)
         entries.add((
           at,
-          panel([
-            link(
-              names[i],
-              Icons.wb_twilight_rounded,
-              () => openTimetable(day),
-              time(at),
+          // Prayer is a quiet time marker, tasks are the cards: a flat
+          // row with a small gold icon, no tinted panel chrome.
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => openTimetable(day),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.wb_twilight_rounded,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.secondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          names[i],
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        time(at),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ], 1),
+          ),
         ));
     }
     for (final e in es) {
@@ -270,7 +328,6 @@ extension PlanCalendar on Home {
       for (final entry in entries) entry.$2,
       if (es.isEmpty)
         panel([
-          const SizedBox(height: 8),
           Center(
             child: CircleAvatar(
               radius: 24,
@@ -285,7 +342,6 @@ extension PlanCalendar on Home {
             ),
           ),
           btn(l.add, () => editor()),
-          const SizedBox(height: 4),
         ]),
     ];
   }

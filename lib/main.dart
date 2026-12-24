@@ -21,6 +21,7 @@ import 'package:crypto/crypto.dart';
 import 'core/domain.dart';
 import 'core/horizon.dart';
 import 'core/store.dart';
+import 'core/tokens.dart';
 import 'l10n/app_localizations.dart';
 part 'features/planner/planner.dart';
 part 'features/planner/adaptation.dart';
@@ -38,26 +39,26 @@ Future<void> main() async {
     const MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
-        backgroundColor: Color(0xff0f3d2e),
+        backgroundColor: emeraldDeep,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.mosque_outlined, size: 64, color: Color(0xffe9c46a)),
-              SizedBox(height: 16),
+              Icon(Icons.mosque_outlined, size: 64, color: goldOnDark),
+              SizedBox(height: AppSpace.md),
               Text(
                 'My Muslim Life',
                 style: TextStyle(
                   fontFamily: 'Manrope',
                   fontWeight: FontWeight.w800,
                   fontSize: 26,
-                  color: Colors.white,
+                  color: cream,
                 ),
               ),
-              SizedBox(height: 24),
+              SizedBox(height: AppSpace.lg),
               SizedBox(
                 width: 112,
-                child: LinearProgressIndicator(color: Color(0xffe9c46a)),
+                child: LinearProgressIndicator(color: goldOnDark),
               ),
             ],
           ),
@@ -78,17 +79,120 @@ Future<void> main() async {
   } catch (_) {
     runApp(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
         ],
-        home: Scaffold(
-          body: Center(
-            child: FilledButton(
-              onPressed: main,
-              child: Builder(
-                builder: (c) => Text(AppLocalizations.of(c)!.retry),
+        theme: appTheme(dark: false, contrast: false, lang: 'en'),
+        darkTheme: appTheme(dark: true, contrast: false, lang: 'en'),
+        home: const _BootError(),
+      ),
+    );
+  }
+}
+
+/// Shown when the encrypted store will not open. Retry alone is a trap on a
+/// corrupt database, so this also explains the situation (existing strings
+/// only) and offers the confirmed erase-and-start-again recovery that
+/// Settings uses, via [eraseLocalStore].
+class _BootError extends StatefulWidget {
+  const _BootError();
+  @override
+  State<_BootError> createState() => _BootErrorState();
+}
+
+class _BootErrorState extends State<_BootError> {
+  bool busy = false;
+  bool failed = false;
+
+  Future<void> erase() async {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.erase),
+        content: Text(l.privacyInfo),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.remove),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      await eraseLocalStore();
+      await main();
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          busy = false;
+          failed = true;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpace.md,
+                children: [
+                  Icon(Icons.error_outline, size: 56, color: scheme.error),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l.retry,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                  Text(l.privacyInfo),
+                  Text(l.local),
+                  if (failed)
+                    Text(l.error, style: TextStyle(color: scheme.error)),
+                  const SizedBox(height: AppSpace.sm),
+                  FilledButton(
+                    onPressed: busy ? null : main,
+                    child: Text(l.retry),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.error,
+                      side: BorderSide(color: scheme.error),
+                      minimumSize: const Size(48, 52),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: busy ? null : erase,
+                    child: Text(l.erase),
+                  ),
+                ],
               ),
             ),
           ),
@@ -98,12 +202,15 @@ Future<void> main() async {
   }
 }
 
-// Design tokens (60/30/10): warm cream ground, deep emerald anchor,
-// gold accent used sparingly (<=5% of dense UI). Contrast-checked AA.
-const green = Color(0xff14532d), cream = Color(0xfff7f3e9);
-const gold = Color(0xff7a5e14), goldOnDark = Color(0xffe9c46a);
-const ink = Color(0xff14231c), mutedInk = Color(0xff5b6b62);
-const darkGround = Color(0xff0b241c), darkSurface = Color(0xff123129);
+// Design tokens live in core/tokens.dart (colors, AppSpace, AppRadius,
+// AppType, script helpers) and are visible to every part of this library.
+
+/// Button hierarchy for [Home.btn]: one filled [primary] per viewport,
+/// [secondary] (outlined) for the alternatives beside it, [text] for quiet
+/// actions. Destructive is orthogonal: `btn(label, action, destructive:
+/// true)` renders in the error color at any variant.
+enum BtnVariant { primary, secondary, text }
+
 const languages = {
   'en': 'English',
   'ar': 'العربية',
@@ -138,6 +245,224 @@ const routes = [
   '/child/today',
 ];
 
+/// Builds the full theme for one (dark, contrast, language) combination.
+/// Pure and comparatively expensive (`ColorScheme.fromSeed` plus the whole
+/// [ThemeData]), so callers cache the result: a save that changes none of
+/// the three inputs must not rebuild it. Language matters because Arabic/
+/// Urdu (and Hindi/Bengali) need zero letter-spacing, taller line-heights
+/// and a larger reading-size floor than Latin; see core/tokens.dart.
+ThemeData appTheme({
+  required bool dark,
+  required bool contrast,
+  required String lang,
+}) {
+  final scheme =
+      ColorScheme.fromSeed(
+        contrastLevel: contrast ? 1 : 0,
+        seedColor: green,
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ).copyWith(
+        primary: dark ? primaryOnDark : green,
+        onPrimary: dark ? darkGround : cream,
+        primaryContainer: dark ? emeraldMid : emeraldTint,
+        onPrimaryContainer: dark ? creamSoft : emeraldDeep,
+        secondary: dark ? goldOnDark : gold,
+        onSecondary: dark ? darkGround : cream,
+        secondaryContainer: dark ? goldTintDark : goldTint,
+        onSecondaryContainer: dark ? creamSoft : goldDeep,
+        surface: dark ? darkSurface : surfaceLight,
+        onSurface: dark ? creamSoft : ink,
+        onSurfaceVariant: dark ? onSurfaceVariantDark : mutedInk,
+        outlineVariant: dark ? outlineDark : outlineLight,
+        // Explicit error roles: destructive UI is this red in both themes,
+        // not a seed-derived default.
+        error: dark ? errorDark : errorLight,
+        onError: dark ? onErrorDark : onErrorLight,
+        errorContainer: dark ? errorContainerDark : errorContainerLight,
+        onErrorContainer: dark ? onErrorContainerDark : onErrorContainerLight,
+      );
+  final tracking = noTracking(lang) ? 0.0 : null;
+  TextStyle display(double size, double latinTracking) => TextStyle(
+    fontSize: size,
+    fontWeight: FontWeight.w800,
+    letterSpacing: tracking ?? latinTracking,
+    height: headingHeight(lang),
+    color: scheme.onSurface,
+  );
+  TextStyle body(double size, {Color? color, FontWeight? weight}) => TextStyle(
+    fontSize: size,
+    fontWeight: weight,
+    height: bodyHeight(lang),
+    color: color ?? scheme.onSurface,
+  );
+  return ThemeData(
+    fontFamily: 'Manrope',
+    // Manrope/Editorial have no Arabic, Urdu, Hindi or Bengali glyphs;
+    // name the system script faces so fallback metrics are deliberate.
+    fontFamilyFallback: const [
+      'Noto Nastaliq Urdu',
+      'Noto Naskh Arabic',
+      'Noto Sans Devanagari',
+      'Noto Sans Bengali',
+    ],
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      shape: const CircleBorder(),
+      elevation: 2,
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+        ),
+      ),
+    ),
+    textButtonTheme: const TextButtonThemeData(
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+    ),
+    iconButtonTheme: const IconButtonThemeData(
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 80,
+      elevation: 0,
+      backgroundColor: scheme.surface,
+      labelTextStyle: const WidgetStatePropertyAll(
+        TextStyle(
+          fontFamily: 'Manrope',
+          fontSize: AppType.caption,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      indicatorColor: dark ? emeraldMid : emeraldTint,
+    ),
+    colorScheme: scheme,
+    scaffoldBackgroundColor: dark ? darkGround : cream,
+    cardTheme: CardThemeData(
+      color: scheme.surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: dark ? emeraldMid : ink,
+      contentTextStyle: const TextStyle(
+        fontFamily: 'Manrope',
+        color: creamSoft,
+      ),
+      actionTextColor: goldOnDark,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      behavior: SnackBarBehavior.floating,
+    ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+    // Complete scale (12/13/14/16/18/22/28/31): nothing falls through to
+    // Material defaults, and reading body never sits below the floor.
+    textTheme: TextTheme(
+      displayLarge: display(AppType.pageTitle, -.85),
+      displayMedium: display(AppType.headline, -.6),
+      displaySmall: display(AppType.heading, -.4),
+      headlineLarge: display(AppType.pageTitle, -.85),
+      headlineMedium: display(AppType.headline, -.6),
+      headlineSmall: display(AppType.heading, -.4),
+      titleLarge: display(AppType.heading, -.4),
+      titleMedium: TextStyle(
+        fontSize: AppType.body,
+        fontWeight: FontWeight.w700,
+        height: headingHeight(lang),
+        color: scheme.onSurface,
+      ),
+      titleSmall: TextStyle(
+        fontSize: AppType.bodySmall,
+        fontWeight: FontWeight.w700,
+        height: headingHeight(lang),
+        color: scheme.onSurface,
+      ),
+      bodyLarge: body(AppType.body),
+      bodyMedium: body(bodyFloor(lang)),
+      bodySmall: body(AppType.caption, color: scheme.onSurfaceVariant),
+      labelLarge: const TextStyle(
+        fontSize: AppType.bodySmall,
+        fontWeight: FontWeight.w700,
+      ),
+      labelMedium: const TextStyle(
+        fontSize: AppType.label,
+        fontWeight: FontWeight.w700,
+      ),
+      labelSmall: const TextStyle(
+        fontSize: AppType.caption,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: scheme.primary,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(AppRadius.xs),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      showDragHandle: true,
+    ),
+    chipTheme: ChipThemeData(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.sm,
+      ),
+      shape: const StadiumBorder(),
+      selectedColor: dark ? emeraldMid : emeraldTint,
+      side: BorderSide(color: scheme.outlineVariant),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      fillColor: scheme.surface,
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      filled: true,
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: scheme.primary, width: 2),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      border: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+      ),
+    ),
+    filledButtonTheme: const FilledButtonThemeData(
+      style: ButtonStyle(
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: 'Manrope',
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
+        shape: WidgetStatePropertyAll(StadiumBorder()),
+        minimumSize: WidgetStatePropertyAll(Size(48, 52)),
+      ),
+    ),
+  );
+}
+
 class App extends ConsumerStatefulWidget {
   const App({super.key});
   @override
@@ -146,6 +471,10 @@ class App extends ConsumerStatefulWidget {
 
 class _App extends ConsumerState<App> {
   late final life = ref.read(provider);
+  // Cached theme: rebuilt only when dark/contrast/language actually change,
+  // not on every save (a tasbih tap must not re-run fromSeed + ThemeData).
+  (bool, bool, String)? _themeKey;
+  ThemeData? _theme;
   late final router = GoRouter(
     initialLocation: paths.first,
     refreshListenable: life,
@@ -208,38 +537,16 @@ class _App extends ConsumerState<App> {
     final dark =
         d['dark'] ??
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final scheme =
-        ColorScheme.fromSeed(
-          contrastLevel:
-              d['contrast'] == true || MediaQuery.highContrastOf(context)
-              ? 1
-              : 0,
-          seedColor: green,
-          brightness: dark ? Brightness.dark : Brightness.light,
-        ).copyWith(
-          primary: dark ? const Color(0xff9cc5ae) : green,
-          onPrimary: dark ? darkGround : const Color(0xfff7f3e9),
-          primaryContainer: dark
-              ? const Color(0xff1b4332)
-              : const Color(0xffdcebe0),
-          onPrimaryContainer: dark
-              ? const Color(0xfff3eadb)
-              : const Color(0xff0f3d2e),
-          secondary: dark ? goldOnDark : gold,
-          onSecondary: dark ? darkGround : const Color(0xfff7f3e9),
-          secondaryContainer: dark
-              ? const Color(0xff3a3222)
-              : const Color(0xfff5ead2),
-          onSecondaryContainer: dark
-              ? const Color(0xfff3eadb)
-              : const Color(0xff5c4710),
-          surface: dark ? darkSurface : const Color(0xfffffdf7),
-          onSurface: dark ? const Color(0xfff3eadb) : ink,
-          onSurfaceVariant: dark ? const Color(0xffa7c4b5) : mutedInk,
-          outlineVariant: dark
-              ? const Color(0xff2a453a)
-              : const Color(0xffe3dccb),
-        );
+    final contrast =
+        d['contrast'] == true || MediaQuery.highContrastOf(context);
+    final lang =
+        d['lang'] as String? ??
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final key = (dark as bool, contrast, lang);
+    if (_themeKey != key) {
+      _themeKey = key;
+      _theme = appTheme(dark: key.$1, contrast: key.$2, lang: key.$3);
+    }
     return MaterialApp.router(
       title: 'My Muslim Life: Prayer Times',
       debugShowCheckedModeBanner: false,
@@ -250,166 +557,7 @@ class _App extends ConsumerState<App> {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      theme: ThemeData(
-        fontFamily: "Manrope",
-        floatingActionButtonTheme: FloatingActionButtonThemeData(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          shape: const CircleBorder(),
-          elevation: 2,
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: ButtonStyle(
-            minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-          ),
-        ),
-        textButtonTheme: const TextButtonThemeData(
-          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-        ),
-        iconButtonTheme: const IconButtonThemeData(
-          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          height: 80,
-          elevation: 0,
-          backgroundColor: scheme.surface,
-          labelTextStyle: const WidgetStatePropertyAll(
-            TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          indicatorColor: dark
-              ? const Color(0xff1b4332)
-              : const Color(0xffdcebe0),
-        ),
-        colorScheme: scheme,
-        scaffoldBackgroundColor: dark ? darkGround : cream,
-        cardTheme: CardThemeData(
-          color: scheme.surface,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-        ),
-        dialogTheme: DialogThemeData(
-          backgroundColor: scheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-        ),
-        snackBarTheme: SnackBarThemeData(
-          backgroundColor: dark ? const Color(0xff1b4332) : ink,
-          contentTextStyle: const TextStyle(
-            fontFamily: 'Manrope',
-            color: Color(0xfff3eadb),
-          ),
-          actionTextColor: goldOnDark,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-        dividerTheme: DividerThemeData(color: scheme.outlineVariant),
-        textTheme: TextTheme(
-          headlineMedium: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.6,
-            height: 1.15,
-            color: scheme.onSurface,
-          ),
-          titleLarge: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.4,
-            height: 1.2,
-            color: scheme.onSurface,
-          ),
-          titleMedium: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            height: 1.3,
-            color: scheme.onSurface,
-          ),
-          bodyLarge: TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: scheme.onSurface,
-          ),
-          bodyMedium: TextStyle(
-            fontSize: 14,
-            height: 1.45,
-            color: scheme.onSurface,
-          ),
-          bodySmall: TextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: scheme.onSurfaceVariant,
-          ),
-          labelLarge: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        listTileTheme: ListTileThemeData(
-          iconColor: scheme.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        progressIndicatorTheme: ProgressIndicatorThemeData(
-          color: scheme.primary,
-          linearTrackColor: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        bottomSheetTheme: BottomSheetThemeData(
-          backgroundColor: scheme.surface,
-          showDragHandle: true,
-        ),
-        chipTheme: ChipThemeData(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          shape: const StadiumBorder(),
-          selectedColor: dark
-              ? const Color(0xff1b4332)
-              : const Color(0xffdcebe0),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          fillColor: scheme.surface,
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: scheme.outlineVariant),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          filled: true,
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: scheme.primary, width: 2),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(16)),
-          ),
-        ),
-        filledButtonTheme: const FilledButtonThemeData(
-          style: ButtonStyle(
-            textStyle: WidgetStatePropertyAll(
-              TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
-            ),
-            shape: WidgetStatePropertyAll(StadiumBorder()),
-            minimumSize: WidgetStatePropertyAll(Size(48, 52)),
-          ),
-        ),
-      ),
+      theme: _theme,
       builder: (c, w) => MediaQuery(
         data: MediaQuery.of(c).copyWith(
           highContrast: MediaQuery.highContrastOf(c) || d['contrast'] == true,
@@ -533,16 +681,44 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       setState(() {});
     }
   });
+  // Ephemeral per-tab UI state, restored when a tab root is recreated by
+  // `context.go` tab switches (which dispose the previous root). Scroll
+  // offset is preserved separately via PageStorageKey in build. Journal
+  // unlock/search and tasbih undo are deliberately not preserved here:
+  // unlock must not outlive its screen, and those are pushed routes.
+  // Keyed by the Life instance (weakly, via Expando) so a fresh app/test
+  // never inherits another instance's tab state.
+  static final _tabState = Expando<Map<String, Map<String, Object?>>>();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ticker;
-    sync();
+    final saved = _tabState[life]?[widget.path];
+    if (saved != null && paths.contains(widget.path)) {
+      selected = saved['selected'] as DateTime?;
+      calendarView = saved['calendarView'] as int? ?? calendarView;
+      planCategory = saved['planCategory'] as int?;
+      circleFilter = saved['circleFilter'] as int? ?? circleFilter;
+    }
+    // Alarm sync scans the agenda and calls the platform channel; defer it
+    // past the first frame so it never blocks the page becoming visible.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) sync();
+    });
   }
 
   @override
   void dispose() {
+    if (paths.contains(widget.path)) {
+      (_tabState[life] ??= {})[widget.path] = {
+        'selected': selected,
+        'calendarView': calendarView,
+        'planCategory': planCategory,
+        'circleFilter': circleFilter,
+      };
+    }
     _journalDebounce?.cancel();
     journalSearch.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -639,51 +815,52 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     }
   }
 
-  Color tone(int n) => Color(
-    (dark
-        ? [0xff1b4332, 0xff3a3222, 0xff2a352e, 0xff1e3a32]
-        : [0xffdcebe0, 0xfff5ead2, 0xffe8e2d2, 0xffdde8e2])[n % 4],
-  );
+  Color tone(int n) => (dark ? darkTones : lightTones)[n % 4];
+
+  /// Section heading. Letter-spacing is dropped for joining scripts
+  /// (Arabic/Urdu letters disconnect under negative tracking) and the
+  /// line-height grows so Nastaliq ascenders/descenders are not clipped.
   Widget heading(String s) => Text(
     s,
-    style: const TextStyle(
+    style: TextStyle(
       fontWeight: FontWeight.w800,
-      letterSpacing: -.55,
-      fontSize: 22,
-      height: 1.2,
+      letterSpacing: noTracking(lang) ? 0 : -.55,
+      fontSize: AppType.heading,
+      height: headingHeight(lang),
     ),
   );
+
+  /// Card surface: equal [AppSpace.lg] padding on all sides, token radius,
+  /// outline-variant border (visible in dark, where the light-theme shadow
+  /// is dropped and the border carries the separation).
   Widget panel(List<Widget> items, [int? tint]) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(AppSpace.lg),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .065),
-      ),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0d14231c),
-          blurRadius: 18,
-          offset: Offset(0, 5),
-        ),
-      ],
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      boxShadow: dark
+          ? null
+          : const [
+              BoxShadow(
+                color: panelShadow,
+                blurRadius: 18,
+                offset: Offset(0, 5),
+              ),
+            ],
       color: tint == null ? Theme.of(context).colorScheme.surface : tone(tint),
     ),
     child: Material(type: MaterialType.transparency, child: stack(items)),
   );
   Widget shortcut(String title, IconData icon, String route, int n) {
-    final ink = dark
-        ? Colors.white
-        : [green, gold, const Color(0xff3d5a45), const Color(0xff8a5a2b)][n %
-              4];
+    final ink = dark ? cream : shortcutInks[n % 4];
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => go(route),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.md),
           child: stack([
             Row(
               children: [
@@ -699,9 +876,12 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             ),
             Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontSize: AppType.body,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ]),
+          ], gap: AppSpace.sm),
         ),
       ),
     );
@@ -715,61 +895,162 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ? 2
           : 1;
       return Wrap(
-        spacing: 12,
-        runSpacing: 12,
+        spacing: AppSpace.md,
+        runSpacing: AppSpace.md,
         children: [
           for (final w in children)
             SizedBox(
-              width: (box.maxWidth - 12 * (count - 1)) / count,
+              width: (box.maxWidth - AppSpace.md * (count - 1)) / count,
               child: w,
             ),
         ],
       );
     },
   );
-  Widget stack(List<Widget> items) => Column(
+
+  /// Vertical rhythm: [AppSpace.sm] inside a group, [AppSpace.lg] between
+  /// groups, [AppSpace.md] (default) for a panel/dialog's own contents.
+  /// Page-level stacks pass `gap: AppSpace.lg`; tight in-group stacks pass
+  /// `gap: AppSpace.sm`.
+  Widget stack(List<Widget> items, {double gap = AppSpace.md}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 12,
+    spacing: gap,
     children: items,
   );
   Widget row(List<Widget> items) => Wrap(
-    spacing: 8,
-    runSpacing: 6,
+    spacing: AppSpace.sm,
+    runSpacing: AppSpace.sm,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: items,
   );
-  Widget btn(String text, VoidCallback action) => FilledButton(
-    onPressed: action,
-    child: Text(text, textAlign: TextAlign.center),
-  );
-  Widget link(String label, IconData icon, VoidCallback tap, [String? sub]) =>
-      Material(
-        color: Colors.transparent,
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(
-            radius: 18,
-            backgroundColor: tone(0),
-            foregroundColor: Theme.of(context).colorScheme.primary,
-            child: Icon(icon, size: 20),
-          ),
-          title: Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: sub == null
-              ? null
-              : Text(
-                  sub,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-          onTap: tap,
+
+  /// The one button helper. Default is the filled primary; demote every
+  /// competing action beside it with [BtnVariant.secondary] or
+  /// [BtnVariant.text] so a viewport keeps a single filled primary.
+  /// `destructive: true` renders any variant in the error color.
+  /// A null [action] disables the button.
+  Widget btn(
+    String text,
+    VoidCallback? action, {
+    BtnVariant variant = BtnVariant.primary,
+    bool destructive = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = Text(text, textAlign: TextAlign.center);
+    return switch (variant) {
+      BtnVariant.primary => FilledButton(
+        onPressed: action,
+        style: destructive
+            ? FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              )
+            : null,
+        child: label,
+      ),
+      BtnVariant.secondary => OutlinedButton(
+        onPressed: action,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: destructive ? scheme.error : scheme.primary,
+          side: BorderSide(color: destructive ? scheme.error : scheme.primary),
+          minimumSize: const Size(48, 52),
+          shape: const StadiumBorder(),
         ),
-      );
+        child: label,
+      ),
+      BtnVariant.text => TextButton(
+        onPressed: action,
+        style: destructive
+            ? TextButton.styleFrom(foregroundColor: scheme.error)
+            : null,
+        child: label,
+      ),
+    };
+  }
+
+  /// Shared empty state: icon, headline, optional muted line, optional
+  /// single action. Feature screens pass localized strings; chrome stays.
+  /// Example: `emptyState(icon: Icons.list_alt, title: l.empty,
+  /// actionLabel: l.add, onAction: () => editor())`.
+  Widget emptyState({
+    required IconData icon,
+    required String title,
+    String? message,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return panel([
+      Center(
+        child: CircleAvatar(
+          radius: 28,
+          backgroundColor: tone(0),
+          foregroundColor: scheme.primary,
+          child: Icon(icon, size: 28),
+        ),
+      ),
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: AppType.title,
+          fontWeight: FontWeight.w800,
+          letterSpacing: noTracking(lang) ? 0 : -.3,
+          height: headingHeight(lang),
+        ),
+      ),
+      if (message != null)
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      if (actionLabel != null && onAction != null) btn(actionLabel, onAction),
+    ]);
+  }
+
+  Widget link(
+    String label,
+    IconData icon,
+    VoidCallback tap, [
+    String? sub,
+    bool destructive = false,
+  ]) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: CircleAvatar(
+          radius: 18,
+          backgroundColor: destructive ? scheme.errorContainer : tone(0),
+          foregroundColor: destructive
+              ? scheme.onErrorContainer
+              : scheme.primary,
+          child: Icon(icon, size: 20),
+        ),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: destructive ? scheme.error : null,
+          ),
+        ),
+        subtitle: sub == null
+            ? null
+            : Text(
+                sub,
+                style: TextStyle(
+                  fontSize: AppType.label,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+        onTap: tap,
+      ),
+    );
+  }
+
   Widget toggle(String s, bool v, ValueChanged<bool> f) => SwitchListTile(
     contentPadding: EdgeInsets.zero,
     title: Text(s),
@@ -809,11 +1090,17 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
         },
         child: StatefulBuilder(
           builder: (c, set) => AlertDialog(
-            insetPadding: const EdgeInsets.all(12),
+            insetPadding: const EdgeInsets.all(AppSpace.md),
             scrollable: true,
             title: Text(
               title,
-              style: const TextStyle(fontFamily: 'Editorial', fontSize: 25),
+              style: noTracking(lang)
+                  ? TextStyle(
+                      fontSize: AppType.heading,
+                      fontWeight: FontWeight.w800,
+                      height: headingHeight(lang),
+                    )
+                  : const TextStyle(fontFamily: 'Editorial', fontSize: 25),
             ),
             content: SizedBox(width: 440, child: content(c, set)),
             actions: [TextButton(onPressed: cancel, child: Text(l.cancel))],
@@ -822,15 +1109,68 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       );
     },
   );
-  Future<bool> confirm(String title, [String? body]) async =>
-      await dialog<bool>(
-        title,
-        (c, _) => stack([
-          if (body != null) Text(body),
-          btn(l.next, () => Navigator.pop(c, true)),
-        ]),
-      ) ??
-      false;
+  Future<bool> confirm(
+    String title, [
+    String? body,
+    String? verb,
+    bool? destructive,
+  ]) async {
+    // Destructive titles (existing localized strings only): the primary
+    // button repeats the verb in the error color, never "Continue" in
+    // emerald. The read-only imported-task dialog asks "Delete?" in its
+    // body, so a body naming the delete verb is destructive too.
+    final destructiveTitles = <String, String>{
+      l.remove: l.remove,
+      l.erase: l.remove,
+      // "Discard changes?" -> button reads "Discard changes".
+      l.discard: l.discard.replaceAll(RegExp(r'[?؟]\s*$'), ''),
+      l.block: l.block,
+      l.leave: l.leave,
+      l.resetTable: l.resetTable,
+      l.reset: l.reset,
+    };
+    final bodyDeletes = body != null && body.contains(l.remove);
+    final isDestructive =
+        destructive ??
+        (destructiveTitles.containsKey(title) ||
+            (title == l.readOnly && bodyDeletes));
+    final label =
+        verb ??
+        destructiveTitles[title] ??
+        (isDestructive
+            ? l.remove
+            : switch (title) {
+                _ when title == l.save || title == l.keep => title,
+                _ when title == l.later => l.later,
+                _ when title == l.clearAlerts => l.clearAlerts,
+                _ when title == l.exportData => l.exportData,
+                _ when title == l.shareMeals => l.shareMeals,
+                _ when title == l.load => l.load,
+                _ when title == l.backHome => l.backHome,
+                _ when title == l.trip => l.trip,
+                _ when title == l.quiet => l.quiet,
+                _ when title == l.nearby => l.nearby,
+                _ when title == l.appLock => l.appLock,
+                _ when title == l.quietHours => l.save,
+                _ when title == l.preview => l.save,
+                _ when title == l.lists => l.save,
+                _ when title == l.readOnly => l.save,
+                _ => l.next,
+              });
+    return await dialog<bool>(
+          title,
+          (c, _) => stack([
+            if (body != null) Text(body),
+            btn(
+              label,
+              () => Navigator.pop(c, true),
+              destructive: isDestructive,
+            ),
+          ]),
+        ) ??
+        false;
+  }
+
   Future<String?> input(
     String label, [
     String initial = '',
@@ -901,7 +1241,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       color: colors.surface,
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.all(8),
+        minimum: const EdgeInsets.all(AppSpace.sm),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * .4,
@@ -926,16 +1266,18 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                     : colors.onSurface,
                                 minimumSize: const Size(48, 52),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                                  horizontal: AppSpace.xs,
                                   vertical: 6,
                                 ),
                               ),
                               onPressed: () => go(paths[i]),
                               child: Wrap(
-                                spacing: 6,
+                                spacing: AppSpace.sm,
                                 alignment: WrapAlignment.center,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
@@ -973,29 +1315,41 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     final child = d['kid'] != null;
     final welcome = d['stage'] < 8;
     final root = index >= 0 && !child && !welcome;
-    final titles = [
-      ...tabs,
-      l.settings,
-      l.lists,
-      l.focus,
-      l.prayer,
-      l.qibla,
-      l.calendar,
-      l.ramadan,
-      l.tasbih,
-      l.mySpace,
-      l.journal,
-      l.quietTimer,
-      l.createCircle,
-      l.invite,
-      l.report,
-      l.signIn,
-      l.account,
-      l.plus,
-      l.edit,
-      l.adjust,
-      l.review,
-    ];
+    // Titles keyed by route, not a parallel list indexed by position:
+    // inserting a route can no longer silently mislabel later screens.
+    // Parameterised routes arrive here as their pseudo-paths.
+    final routeTitles = <String, String>{
+      '/today': l.today,
+      '/plan/day': l.plan,
+      '/circle': l.circle,
+      '/tools': l.tools,
+      '/settings': l.settings,
+      '/plan/lists': l.lists,
+      '/plan/focus': l.focus,
+      '/tools/prayer': l.prayer,
+      '/tools/qibla': l.qibla,
+      '/tools/hijri': l.calendar,
+      '/tools/ramadan': l.ramadan,
+      '/tools/tasbih': l.tasbih,
+      '/space': l.mySpace,
+      '/space/journal': l.journal,
+      '/space/journal/edit': l.journal,
+      '/space/quiet': l.quietTimer,
+      '/circle/new': l.createCircle,
+      '/circle/invite': l.invite,
+      '/circle/report': l.report,
+      '/circle/calendar': l.plan,
+      '/circle/lists': l.lists,
+      '/circle/members': l.members,
+      '/circle/item': l.circle,
+      '/account/sign-in': l.signIn,
+      '/account': l.account,
+      '/account/plus': l.plus,
+      '/today/edit': l.edit,
+      '/today/adapt': l.adjust,
+      '/plan/review': l.review,
+    };
+    final title = routeTitles[path];
     final items = child
         ? familyChild()
         : welcome
@@ -1075,13 +1429,21 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: split ? 1100 : 780),
                   child: SingleChildScrollView(
-                    key: ValueKey((path, d['stage'])),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    // Tab roots keep their scroll offset across tab
+                    // switches; pushed routes and onboarding start fresh.
+                    key: root
+                        ? PageStorageKey<String>(path)
+                        : ValueKey((path, d['stage'])),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.md,
+                      AppSpace.md,
+                      AppSpace.md,
+                      AppSpace.pageBottom,
+                    ),
                     child: _Arrival(
+                      // Page level is between-groups rhythm.
                       child: stack([
-                        if (!child &&
-                            !welcome &&
-                            routes.indexOf(path) < titles.length)
+                        if (!child && !welcome && title != null)
                           Row(
                             children: [
                               if (!root)
@@ -1094,19 +1456,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                 child: Semantics(
                                   header: true,
                                   child: Text(
-                                    switch (path) {
-                                      '/space/journal/edit' => l.journal,
-                                      '/circle/calendar' => l.plan,
-                                      '/circle/lists' => l.lists,
-                                      '/circle/members' => l.members,
-                                      '/circle/item' => l.circle,
-                                      _ => titles[routes.indexOf(path)],
-                                    },
-                                    style: const TextStyle(
-                                      fontSize: 31,
+                                    title,
+                                    style: TextStyle(
+                                      fontSize: AppType.pageTitle,
                                       fontWeight: FontWeight.w800,
-                                      letterSpacing: -.85,
-                                      height: 1.12,
+                                      letterSpacing: noTracking(lang)
+                                          ? 0
+                                          : -.85,
+                                      height: headingHeight(lang),
                                     ),
                                   ),
                                 ),
@@ -1120,7 +1477,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                     minimumSize: const Size(48, 48),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
                               ],
                               if (root)
                                 IconButton.filledTonal(
@@ -1162,13 +1519,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                                     ),
                                 ]),
                               ),
-                              const SizedBox(width: 16),
-                              Expanded(child: stack(items)),
+                              const SizedBox(width: AppSpace.md),
+                              Expanded(child: stack(items, gap: AppSpace.lg)),
                             ],
                           )
                         else
                           ...items,
-                      ]),
+                      ], gap: AppSpace.lg),
                     ),
                   ),
                 ),
@@ -1185,11 +1542,27 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               child: const Icon(Icons.add),
             )
           : null,
-      bottomNavigationBar: welcome && !child && d['stage'] == 0
+      bottomNavigationBar: welcome && !child && d['stage'] != 2
           ? SafeArea(
               top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: btn(l.next, () => save((x) => x['stage'] = 1)),
+              minimum: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.sm,
+                AppSpace.md,
+                AppSpace.sm + AppSpace.xs,
+              ),
+              child: btn(
+                switch (d['stage'] as int) {
+                  1 => l.guest,
+                  7 => l.skip,
+                  _ => l.next,
+                },
+                () => save((x) => x['stage'] = (d['stage'] as int) + 1),
+                // Final-stage Skip is not the primary; Add activity is.
+                variant: d['stage'] == 7
+                    ? BtnVariant.secondary
+                    : BtnVariant.primary,
+              ),
             )
           : root && !wide
           ? MediaQuery.textScalerOf(context).scale(14) > 18
@@ -1281,7 +1654,6 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   ]);
   List<Widget> onboard() {
     final int stage = d['stage'];
-    void next() => save((x) => x['stage'] = stage + 1);
     return [
       if (stage > 0)
         Align(
@@ -1291,9 +1663,8 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ),
         ),
       LinearProgressIndicator(value: (stage + 1) / 8),
-      if (stage != 0) const SizedBox(height: 16),
       ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: RepaintBoundary(
           child: CustomPaint(
             painter: Horizon(Directionality.of(context) == TextDirection.rtl),
@@ -1307,7 +1678,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           child: const Text(
             'My Muslim Life',
             style: TextStyle(
-              fontSize: 28,
+              fontSize: AppType.headline,
               fontWeight: FontWeight.w800,
               letterSpacing: -.8,
             ),
@@ -1327,8 +1698,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                   ..['age'] = a
                   ..['stage'] = 3,
               ),
+              variant: BtnVariant.secondary,
             ),
-          btn(l.child, () => newChild(first: true)),
+          btn(
+            l.child,
+            () => newChild(first: true),
+            variant: BtnVariant.secondary,
+          ),
         ],
         3 => [
           heading(l.priority),
@@ -1348,8 +1724,8 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
         6 => [notifications()],
         _ => [
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
               for (final s in [l.starterWalk, l.starterRead, l.starterFamily])
                 ActionChip(
@@ -1361,15 +1737,6 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           btn(l.add, () => editor(first: true)),
         ],
       },
-      if (stage != 0 && stage != 2)
-        btn(
-          stage == 1
-              ? l.guest
-              : stage == 7
-              ? l.skip
-              : l.next,
-          next,
-        ),
     ];
   }
 
@@ -1435,7 +1802,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             if (tasks)
               toggle(l.privateFields, details, (v) => set(() => details = v)),
             toggle(l.lists, lists, (v) => set(() => lists = v)),
-            if (tasks || lists) btn(l.next, () => Navigator.pop(c, true)),
+            if (tasks || lists) btn(l.exportData, () => Navigator.pop(c, true)),
           ]),
         );
         if (ok != true || !mounted) return;
@@ -1462,19 +1829,26 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           if (mounted) msg(l.error);
         }
       }),
-    link(l.erase, Icons.delete_outline, () async {
-      if (await confirm(l.erase)) {
-        final messenger = ScaffoldMessenger.of(context);
-        final message = l.error;
-        messenger.clearSnackBars();
-        try {
-          await life.reset();
-        } catch (_) {
-          if (messenger.mounted)
-            messenger.showSnackBar(SnackBar(content: Text(message)));
+    const Divider(),
+    link(
+      l.erase,
+      Icons.delete_outline,
+      () async {
+        if (await confirm(l.erase)) {
+          final messenger = ScaffoldMessenger.of(context);
+          final message = l.error;
+          messenger.clearSnackBars();
+          try {
+            await life.reset();
+          } catch (_) {
+            if (messenger.mounted)
+              messenger.showSnackBar(SnackBar(content: Text(message)));
+          }
         }
-      }
-    }),
+      },
+      null,
+      true,
+    ),
   ];
 }
 

@@ -41,13 +41,24 @@ extension Space on Home {
               )..remove(iso(today));
               x['checkins'] = map;
             }),
-            child: Text(l.skip),
+            child: Text(l.remove),
           ),
         for (final entry in recent.take(7))
           if (entry.value is int &&
               (entry.value as int) >= 0 &&
               (entry.value as int) < moods.length)
-            Text('${entry.key} · ${moods[entry.value as int]}'),
+            Row(
+              children: [
+                Expanded(child: Text(stamp(date(entry.key)))),
+                Text(
+                  moods[entry.value as int],
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
       ]),
       panel([
         link(
@@ -67,7 +78,8 @@ extension Space on Home {
       return [
         panel([
           const Center(child: Icon(Icons.lock_outline, size: 48)),
-          Text(l.journalHint),
+          Center(child: heading(l.journal)),
+          Text(l.journalHint, textAlign: TextAlign.center),
           btn(l.unlock, () async {
             var ok = false;
             try {
@@ -104,19 +116,56 @@ extension Space on Home {
 
     return [
       panel([
-        TextField(
-          controller: journalSearch,
-          decoration: InputDecoration(
-            labelText: l.searchJournal,
-            prefixIcon: const Icon(Icons.search),
+        if (entries.isNotEmpty)
+          TextField(
+            controller: journalSearch,
+            decoration: InputDecoration(
+              labelText: l.searchJournal,
+              prefixIcon: const Icon(Icons.search),
+            ),
+            onChanged: setJournalQuery,
           ),
-          onChanged: setJournalQuery,
+        if (entries.isNotEmpty) btn(l.add, () => go('/space/journal/edit/new')),
+        Text(
+          l.journalHint,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
-        btn(l.add, () => go('/space/journal/edit/new')),
-        Text(l.journalHint),
       ]),
-      if (filtered.isEmpty)
-        panel([Text(l.journalEmpty)])
+      if (filtered.isEmpty && entries.isEmpty)
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(0),
+              child: const Icon(Icons.lock_outline),
+            ),
+          ),
+          Center(child: heading(l.journalEmpty)),
+          btn(l.add, () => go('/space/journal/edit/new')),
+        ])
+      else if (filtered.isEmpty)
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(1),
+              child: const Icon(Icons.search_off_outlined),
+            ),
+          ),
+          Center(
+            child: heading('${l.searchJournal}: ${journalSearch.text.trim()}'),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () {
+              journalSearch.clear();
+              setJournalQuery('');
+            },
+            child: Text(l.cancel),
+          ),
+        ])
       else
         for (final e in filtered)
           panel([
@@ -136,6 +185,8 @@ extension Space on Home {
               onTap: () => go('/space/journal/edit/${e['id']}'),
               trailing: IconButton(
                 tooltip: l.remove,
+                color: Theme.of(context).colorScheme.error,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
                   if (!await confirm(
@@ -282,8 +333,12 @@ class _JournalEditorState extends State<JournalEditor> {
                 child: Text(l.cancel),
               ),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(c).colorScheme.error,
+                  foregroundColor: Theme.of(c).colorScheme.onError,
+                ),
                 onPressed: () => Navigator.pop(c, true),
-                child: Text(l.next),
+                child: Text(l.discard),
               ),
             ],
           ),
@@ -297,7 +352,7 @@ class _JournalEditorState extends State<JournalEditor> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -306,20 +361,31 @@ class _JournalEditorState extends State<JournalEditor> {
                       const Icon(Icons.lock_outline, size: 18),
                       const SizedBox(width: 8),
                       Expanded(child: Text(widget.dateText)),
-                      Text(
-                        '${bodyController.text.trim().length}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      Semantics(
+                        label:
+                            '${l.entryText}: ${bodyController.text.trim().length}',
+                        child: ExcludeSemantics(
+                          child: Text(
+                            '${bodyController.text.trim().length}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: titleController,
                     readOnly: saving,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(labelText: l.title),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: bodyController,
                     readOnly: saving,
@@ -328,8 +394,11 @@ class _JournalEditorState extends State<JournalEditor> {
                     maxLines: 12,
                     decoration: InputDecoration(labelText: l.entryText),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
                     onPressed: saving || bodyController.text.trim().isEmpty
                         ? null
                         : () => submit(
@@ -340,11 +409,42 @@ class _JournalEditorState extends State<JournalEditor> {
                           ),
                     child: Text(l.save),
                   ),
-                  if (widget.onDelete != null) ...[
+                  if (bodyController.text.trim().isEmpty) ...[
                     const SizedBox(height: 8),
-                    OutlinedButton(
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${l.entryText} · ${l.invalid}',
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (widget.onDelete != null) ...[
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: saving ? null : () => submit(widget.onDelete!),
-                      child: Text(l.remove),
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(l.remove),
                     ),
                   ],
                 ],
@@ -373,6 +473,10 @@ class _QuietTimerState extends State<QuietTimer> {
   bool hapticCue = true;
   Timer? timer;
 
+  bool reducedMotionNow() =>
+      widget.reducedMotion ||
+      (mounted && MediaQuery.disableAnimationsOf(context));
+
   void selectMinutes(int m) {
     timer?.cancel();
     setState(() {
@@ -394,7 +498,7 @@ class _QuietTimerState extends State<QuietTimer> {
       if (!mounted) return;
       if (remaining <= 1) {
         timer?.cancel();
-        if (hapticCue && !widget.reducedMotion) HapticFeedback.mediumImpact();
+        if (hapticCue && !reducedMotionNow()) HapticFeedback.mediumImpact();
         setState(() {
           remaining = 0;
           running = false;
@@ -417,7 +521,9 @@ class _QuietTimerState extends State<QuietTimer> {
     final mins = (remaining ~/ 60).toString().padLeft(2, '0');
     final secs = (remaining % 60).toString().padLeft(2, '0');
     final inhale = running && ((remaining % 8) >= 4);
-    final circleSize = widget.reducedMotion ? 176.0 : (inhale ? 204.0 : 164.0);
+    final reduced =
+        widget.reducedMotion || MediaQuery.disableAnimationsOf(context);
+    final circleSize = reduced ? 176.0 : (inhale ? 204.0 : 164.0);
 
     return Card(
       child: Padding(
@@ -429,38 +535,53 @@ class _QuietTimerState extends State<QuietTimer> {
               child: Semantics(
                 liveRegion: true,
                 label: '$mins:$secs',
-                child: AnimatedContainer(
-                  duration: widget.reducedMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 900),
-                  curve: Curves.easeInOut,
-                  width: circleSize,
-                  height: circleSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2.5,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$mins:$secs',
-                            style: const TextStyle(
-                              fontFamily: 'Editorial',
-                              fontSize: 34,
-                            ),
+                // Fixed 204dp footprint: the breathing circle scales
+                // inside it, so nothing below reflows each breath.
+                child: SizedBox(
+                  width: 204,
+                  height: 204,
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: reduced
+                          ? Duration.zero
+                          : const Duration(milliseconds: 900),
+                      curve: Curves.easeInOut,
+                      width: circleSize,
+                      height: circleSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$mins:$secs',
+                                textDirection: TextDirection.ltr,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              if (running)
+                                Text(
+                                  inhale ? l.breatheIn : l.breatheOut,
+                                  textAlign: TextAlign.center,
+                                )
+                              else if (remaining == 0)
+                                Text(l.empty, textAlign: TextAlign.center),
+                            ],
                           ),
-                          if (running)
-                            Text(inhale ? l.breatheIn : l.breatheOut),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -470,6 +591,7 @@ class _QuietTimerState extends State<QuietTimer> {
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final p in presets)
                   ChoiceChip(
@@ -495,7 +617,7 @@ class _QuietTimerState extends State<QuietTimer> {
                     child: Text(running ? l.pause : l.start),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => selectMinutes(minutes),

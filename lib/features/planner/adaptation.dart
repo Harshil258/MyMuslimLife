@@ -31,17 +31,20 @@ extension Adaptation on Home {
       (c, set) => stack([
         Text(rest ? '${l.later} · ${stamp(tomorrow)}' : l.hideToday),
         if (!rest)
-          btn(expiry == null ? l.until : clockLabel(expiry!), () async {
-            final v = await minutePicker(
-              expiry ?? (now.hour * 60 + now.minute),
-            );
-            if (v == null || !c.mounted) return;
-            if (!wall(agenda.zone, start, v).isAfter(now)) {
-              msg(l.invalid);
-              return;
-            }
-            set(() => expiry = v);
-          }),
+          OutlinedButton(
+            onPressed: () async {
+              final v = await minutePicker(
+                expiry ?? (now.hour * 60 + now.minute),
+              );
+              if (v == null || !c.mounted) return;
+              if (!wall(agenda.zone, start, v).isAfter(now)) {
+                msg(l.invalid);
+                return;
+              }
+              set(() => expiry = v);
+            },
+            child: Text(expiry == null ? l.until : clockLabel(expiry!)),
+          ),
         if (tasks.isEmpty) Text(l.empty),
         for (final e in tasks)
           CheckboxListTile(
@@ -135,15 +138,41 @@ extension Adaptation on Home {
       entry == null ? l.shift : l.suggest,
       (c, set) => stack([
         Text(l.shiftHint),
-        btn('${l.start} · ${clockLabel(from)}', () async {
-          final m = await minutePicker(from);
-          if (m != null && c.mounted) set(() => from = m);
-        }),
-        btn('${l.finish} · ${clockLabel(until)}', () async {
-          final m = await minutePicker(until);
-          if (m != null && c.mounted) set(() => until = m);
-        }),
-        if (error != null) Text(error!),
+        OutlinedButton(
+          onPressed: () async {
+            final m = await minutePicker(from);
+            if (m != null && c.mounted) set(() => from = m);
+          },
+          child: Text(
+            '${l.start} · ${clockLabel(from)}',
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        OutlinedButton(
+          onPressed: () async {
+            final m = await minutePicker(until);
+            if (m != null && c.mounted) set(() => until = m);
+          },
+          child: Text(
+            '${l.finish} · ${clockLabel(until)}',
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        if (error != null)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         btn(l.preview, () async {
           if (from == until) {
             set(() => error = l.invalid);
@@ -275,10 +304,14 @@ extension Adaptation on Home {
         () => dayChange(false),
         l.hideToday,
       ),
-      if (busyToday) btn(l.restore, () => save((x) => x.remove('busy'))),
-      const Divider(height: 1),
+      if (busyToday)
+        OutlinedButton(
+          onPressed: () => save((x) => x.remove('busy')),
+          child: Text(l.restore),
+        ),
+      const Divider(),
       link(l.rest, Icons.spa_outlined, () => dayChange(true), l.later),
-      const Divider(height: 1),
+      const Divider(),
       link(
         l.shift,
         Icons.nightlight_outlined,
@@ -288,7 +321,10 @@ extension Adaptation on Home {
             : '${clockLabel(d['shift']['from'])} – ${clockLabel(d['shift']['to'])}',
       ),
       if (d['shift'] != null)
-        btn(l.restore, () => save((x) => x.remove('shift'))),
+        OutlinedButton(
+          onPressed: () => save((x) => x.remove('shift')),
+          child: Text(l.restore),
+        ),
     ]),
     heading(l.travel),
     Text(l.dateChange),

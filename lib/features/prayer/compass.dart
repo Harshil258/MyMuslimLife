@@ -77,27 +77,39 @@ class _CompassState extends State<Compass> with WidgetsBindingObserver {
       mainAxisSize: MainAxisSize.min,
       children: [
         Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 284),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Transform.rotate(
-                angle: -(heading ?? 0) * math.pi / 180,
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: BearingDial(widget.bearing)),
+          child: Semantics(
+            label:
+                '${l.qibla} · ${widget.bearing.toStringAsFixed(1)}° · '
+                '${!live
+                    ? l.manual
+                    : heading == null
+                    ? l.confidence
+                    : l.trueNorth}',
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 284),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Transform.rotate(
+                    angle: -(heading ?? 0) * math.pi / 180,
+                    child: RepaintBoundary(
+                      child: CustomPaint(painter: BearingDial(widget.bearing)),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Text(
           '${widget.bearing.toStringAsFixed(1)}°',
           textDirection: TextDirection.ltr,
           style: const TextStyle(
-            fontFamily: 'Editorial',
-            fontSize: 39,
-            color: Color(0xffffd998),
+            fontSize: 36,
+            fontWeight: FontWeight.w800,
+            color: goldOnDark,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
         Text(
@@ -108,8 +120,15 @@ class _CompassState extends State<Compass> with WidgetsBindingObserver {
               : l.trueNorth,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 12),
-        FilledButton.tonalIcon(
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          // Cream on the dark emerald dial card keeps AA contrast in both
+          // themes; a tonal container merges into the gradient in dark mode.
+          style: FilledButton.styleFrom(
+            backgroundColor: cream,
+            foregroundColor: green,
+            minimumSize: const Size(48, 48),
+          ),
           icon: Icon(
             live ? Icons.stop_circle_outlined : Icons.explore_outlined,
           ),

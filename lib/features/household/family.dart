@@ -88,10 +88,50 @@ extension Family on Home {
   }
 
   List<Widget> family() => [
-    Text(l.local),
+    panel([
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.shield_outlined,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l.local,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+      Text(l.privacyInfo),
+    ]),
+    if (d['age'] != 'adult')
+      panel([
+        heading(l.teen),
+        Text(l.local),
+        Text(l.privacyInfo),
+        Text(l.unavailable),
+      ]),
     panel([link(l.lists, Icons.list, () => go('/plan/lists'))], 1),
     if (d['age'] == 'adult') ...[
-      btn(l.profile, () => newChild()),
+      heading(l.profile),
+      if ((d['kids'] as List).isEmpty)
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(0),
+              child: const Icon(Icons.child_care_outlined),
+            ),
+          ),
+          Center(child: heading(l.profile)),
+          Text(l.local, textAlign: TextAlign.center),
+          btn(l.profile, () => newChild()),
+        ])
+      else
+        btn(l.profile, () => newChild()),
       if (d['pin'] != null)
         link(l.newPin, Icons.key, () async {
           if (await gate() && mounted) await gate(replace: true);
@@ -110,32 +150,71 @@ extension Family on Home {
               if (value != null)
                 await save((x) => x['kids'][i]['items'][j]['title'] = value);
             }),
-            link(l.remove, Icons.delete_outline, () async {
-              if (await gate() && await confirm(l.remove, a['title']))
-                await save((x) => x['kids'][i]['items'].removeAt(j));
-            }),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+                minimumSize: const Size(48, 48),
+              ),
+              onPressed: () async {
+                if (await gate() && await confirm(l.remove, a['title']))
+                  await save((x) => x['kids'][i]['items'].removeAt(j));
+              },
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l.remove),
+            ),
           ],
-          btn(l.chores, () async {
-            if (!await gate()) return;
-            final v = await input(l.chores);
-            if (v != null)
-              await save(
-                (x) => x['kids'][i]['items'].add({'title': v, 'done': false}),
-              );
-          }),
-          btn(l.child, () async {
-            if (await gate()) {
-              if (mounted)
-                ScaffoldMessenger.of(context).removeCurrentSnackBar();
-              await save((x) => x['kid'] = i);
-            }
-          }),
-          TextButton(
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () async {
+                    if (!await gate()) return;
+                    final v = await input(l.chores);
+                    if (v != null)
+                      await save(
+                        (x) => x['kids'][i]['items'].add({
+                          'title': v,
+                          'done': false,
+                        }),
+                      );
+                  },
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l.chores),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () async {
+                    if (await gate()) {
+                      if (mounted)
+                        ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                      await save((x) => x['kid'] = i);
+                    }
+                  },
+                  child: Text(l.child),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+              minimumSize: const Size(48, 48),
+            ),
             onPressed: () async {
               if (await gate() && await confirm(l.remove, k['name']))
                 await save((x) => x['kids'].removeAt(i));
             },
-            child: Text(l.remove),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(l.remove),
           ),
         ]),
     ],
@@ -173,12 +252,20 @@ extension Family on Home {
       Semantics(header: true, child: heading(kid['name'])),
       if (items.isNotEmpty)
         panel([
-          Text('${digits.format(doneCount)} / ${digits.format(items.length)}'),
+          Text(
+            '${digits.format(doneCount)} / ${digits.format(items.length)}',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
           LinearProgressIndicator(value: doneCount / items.length),
         ]),
       for (final (i, item) in items.indexed)
         panel([
           CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(item['title']),
             secondary: AnimatedSwitcher(
               duration: Duration(
@@ -199,10 +286,32 @@ extension Family on Home {
             label: Text(l.task),
           ),
         ], 0),
-      if (items.every((a) => a['done'])) heading(l.empty),
-      btn(l.exit, () async {
-        if (await gate()) await save((x) => x.remove('kid'));
-      }),
+      if (items.isEmpty)
+        panel([
+          const Center(child: Icon(Icons.grass, size: 48)),
+          Center(child: heading(l.chores)),
+        ], 0)
+      else if (items.every((a) => a['done']))
+        panel([
+          const Center(child: Icon(Icons.local_florist, size: 48)),
+          Center(child: heading(l.empty)),
+          Text(
+            '${digits.format(doneCount)} / ${digits.format(items.length)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ], 0),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: () async {
+          if (await gate()) await save((x) => x.remove('kid'));
+        },
+        icon: const Icon(Icons.logout_outlined),
+        label: Text(l.exit),
+      ),
     ];
   }
 }

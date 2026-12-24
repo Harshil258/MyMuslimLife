@@ -78,15 +78,47 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 18,
+                    spacing: 16,
                     children: [
-                      const Icon(Icons.lock_outline_rounded, size: 56),
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       const Text(
                         'My Muslim Life',
-                        style: TextStyle(fontFamily: 'Editorial', fontSize: 30),
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      if (failed) Text(l.unavailable),
+                      Text(l.local, textAlign: TextAlign.center),
+                      if (failed) ...[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                l.unavailable,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(l.lockHint, textAlign: TextAlign.center),
+                      ],
                       FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(160, 48),
+                        ),
                         onPressed: asking ? null : unlock,
                         child: Text(l.unlock),
                       ),
@@ -103,6 +135,30 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
 
 extension Preferences on Home {
   Widget lockSetting() => panel([
+    heading(l.helpPrivacy),
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.shield_outlined,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            l.privacyInfo,
+            style: const TextStyle(fontSize: 16, height: 1.45),
+          ),
+        ),
+      ],
+    ),
+    Text(
+      l.local,
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    ),
     toggle(l.appLock, d['appLock'] == true, (v) async {
       if (v && !await confirm(l.appLock, l.lockHint)) return;
       try {
@@ -143,25 +199,24 @@ extension Preferences on Home {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xff1b4332), Color(0xff0b241c)],
-              ),
+              gradient: const LinearGradient(colors: [green, darkGround]),
             ),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(24),
             child: Column(
               children: [
                 Text(
                   time(local),
                   style: const TextStyle(
-                    fontSize: 30,
-                    fontFamily: 'Editorial',
-                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: cream,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 if (show)
                   Text(
                     DateFormat('EEE, d MMM', lang).format(local),
-                    style: const TextStyle(color: Color(0xffffdb9d)),
+                    style: const TextStyle(color: goldOnDark),
                   ),
               ],
             ),
@@ -173,7 +228,7 @@ extension Preferences on Home {
           ),
           Text(l.privateClock),
           btn(l.pinClock, () => Navigator.pop(c, true)),
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(c, false),
             child: Text(l.save),
           ),
@@ -233,12 +288,20 @@ extension Preferences on Home {
         l.diagnostics,
         (c, _) => stack([
           Text('${l.alerts} · ${allowed == true ? l.on : l.off}'),
-          Text('${l.scheduled} · ${life.desiredAlarms().length}'),
+          Text(
+            '${l.scheduled} · ${NumberFormat.decimalPattern(lang).format(life.desiredAlarms().length)}',
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
           Text('${l.quiet} · ${paused ? l.on : l.off}'),
           Text('${l.alarmAccess} · ${access ? l.on : l.off}'),
           Text(exact ? l.precise : l.inexact),
           if (!access && d['precise'] == true && d['age'] == 'adult')
-            btn(l.alarmAccess, requestAlarmAccess),
+            OutlinedButton(
+              onPressed: requestAlarmAccess,
+              child: Text(l.alarmAccess),
+            ),
           Text(l.delay),
           btn(l.copyReport, () async {
             try {
@@ -255,13 +318,16 @@ extension Preferences on Home {
               if (mounted) msg(l.error);
             }
           }),
-          btn(l.notificationSettings, () async {
-            try {
-              await native.invokeMethod('settings');
-            } catch (_) {
-              if (mounted) msg(l.unavailable);
-            }
-          }),
+          OutlinedButton(
+            onPressed: () async {
+              try {
+                await native.invokeMethod('settings');
+              } catch (_) {
+                if (mounted) msg(l.unavailable);
+              }
+            },
+            child: Text(l.notificationSettings),
+          ),
         ]),
       );
     } catch (_) {
@@ -344,8 +410,21 @@ extension Preferences on Home {
         Text(stamp(date)),
         Text(place),
         Text(source),
-        heading('${l.start} · ${time(start)}'),
-        Text('${l.mosque} · ${time(mosque)}'),
+        Text(
+          '${l.start} · ${time(start)}',
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          '${l.mosque} · ${time(mosque)}',
+          style: const TextStyle(
+            fontSize: 16,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
         if (start != null) ...[
           toggle(l.alerts, enabled, (v) => set(() => enabled = v)),
           if (enabled) ...[

@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
 import 'package:crypto/crypto.dart';
+
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -12,6 +14,7 @@ import 'package:timezone/timezone.dart';
 
 import 'domain.dart';
 import '../l10n/app_localizations.dart';
+
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 const native = MethodChannel('life/device');
@@ -192,6 +195,26 @@ Data initial() => {
 final provider = ChangeNotifierProvider<Life>(
   (_) => throw StateError('Missing repository'),
 );
+
+/// Last-resort recovery for a store that will not open (boot-error screen).
+/// Deletes the encrypted database files and asks the platform to forget
+/// alarms/keys, mirroring [Life.reset]. Only ever called after an explicit
+/// user confirmation; the storage format itself is unchanged.
+Future<void> eraseLocalStore() async {
+  final path = await native.invokeMethod<String>('path');
+  if (path != null) {
+    for (final suffix in ['', '-wal', '-shm', '-journal']) {
+      final file = File('$path/life.db$suffix');
+      if (await file.exists()) await file.delete();
+    }
+  }
+  try {
+    await native.invokeMethod<bool>('alarms', <String, dynamic>{});
+  } catch (_) {}
+  try {
+    await native.invokeMethod('forget');
+  } catch (_) {}
+}
 
 class Life extends ChangeNotifier {
   Life(this.data, [this.vault]);

@@ -117,7 +117,18 @@ extension Tools on Home {
       cities.keys.toList().indexOf(d['city'] ?? ''),
       (i) => changeCity(cities.keys.elementAt(i), sheet),
     ),
-    if (d['table'] == null) Text(l.missing),
+    if (d['table'] == null)
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline,
+            color: Theme.of(context).colorScheme.secondary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l.missing)),
+        ],
+      ),
   ]);
   Future<bool> permission() async {
     try {
@@ -240,7 +251,7 @@ extension Tools on Home {
               padding: const EdgeInsets.all(24),
               child: DefaultTextStyle.merge(
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: cream,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   height: 1.35,
@@ -252,7 +263,7 @@ extension Tools on Home {
                       children: [
                         const Icon(
                           Icons.wb_twilight_rounded,
-                          color: Color(0xffffdea2),
+                          color: goldOnDark,
                           size: 21,
                         ),
                         const SizedBox(width: 8),
@@ -264,7 +275,7 @@ extension Tools on Home {
                         ),
                         const Icon(
                           Icons.arrow_outward_rounded,
-                          color: Colors.white,
+                          color: cream,
                           size: 20,
                         ),
                       ],
@@ -278,44 +289,47 @@ extension Tools on Home {
                           : time(when),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
                         fontSize: 36,
                         height: 1.15,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 8),
-                    FractionallySizedBox(
-                      widthFactor: .66,
-                      child: Text(source, style: const TextStyle(fontSize: 13)),
-                    ),
+                    Text(source, style: const TextStyle(fontSize: 13)),
                     if (when != null)
                       ValueListenableBuilder<int>(
                         valueListenable: tick,
-                        builder: (_, _, _) => Text(
-                          when.difference(now).toString().split('.').first,
-                        ),
-                      ),
-                    const SizedBox(height: 32),
-                    FractionallySizedBox(
-                      widthFactor: .65,
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            color: Colors.white,
-                            size: 17,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
+                        builder: (_, _, _) => Semantics(
+                          liveRegion: true,
+                          label:
+                              '${l.upcoming} · ${when.difference(now).toString().split('.').first}',
+                          child: ExcludeSemantics(
                             child: Text(
-                              d['city'] ?? agenda.zone.name,
+                              when.difference(now).toString().split('.').first,
+                              textDirection: TextDirection.ltr,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: cream,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            d['city'] ?? agenda.zone.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -370,7 +384,17 @@ extension Tools on Home {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             for (final (i, t) in data.starts.indexed)
-              row([Text(labels[i]), heading(time(t))]),
+              row([
+                Text(labels[i]),
+                Text(
+                  time(t),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ]),
             const Divider(),
             Text('AlAdhan API v1 · ${data.method}'),
             Text('${l.asr} · ${hanafi ? l.hanafi : l.standardAsr}'),
@@ -418,6 +442,27 @@ extension Tools on Home {
       prayerMonth()
     else ...[
       bar(),
+      // Release has no network lookup by design (privacy): say so plainly
+      // and give the manual setup path instead of a bare "Unavailable".
+      if (d['table'] == null)
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(1),
+              child: const Icon(Icons.wb_twilight_rounded),
+            ),
+          ),
+          Center(child: heading(l.prayer)),
+          Text(l.missing, textAlign: TextAlign.center),
+          Text(l.local, textAlign: TextAlign.center),
+          Text(
+            d['city'] == null ? l.city : l.load,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (d['city'] != null) btn(l.load, importTable),
+        ]),
       if (kDebugMode &&
           d['city'] != null &&
           d['age'] == 'adult' &&
@@ -431,8 +476,10 @@ extension Tools on Home {
             color: Colors.transparent,
             child: InkWell(
               onTap: () => prayerDetails(i, day),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -455,21 +502,61 @@ extension Tools on Home {
                     const SizedBox(width: 8),
                     const Icon(Icons.chevron_right),
                   ],
+                  ),
                 ),
               ),
             ),
           ),
           if (agenda.prayer('mosque$p', day) != null)
-            Text('${l.mosque} · ${time(agenda.prayer('mosque$p', day))}'),
-          const Divider(),
+            Text(
+              '${l.mosque} · ${time(agenda.prayer('mosque$p', day))}',
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          if (i < prayers.length - 1) const Divider(),
         ],
-        Text('${l.sunrise} · ${time(agenda.prayer('Sunrise', day))}'),
+        const Divider(),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.sunrise,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              time(agenda.prayer('Sunrise', day)),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ]),
     ],
     location(),
-    if (d['city'] != null) btn(l.load, importTable),
-    if (d['table'] != null)
-      link(l.resetTable, Icons.remove_circle_outline, clearTable),
+    // With a table loaded, replacing it is secondary; without one the
+    // setup panel above already carries the single filled primary.
+    if (d['city'] != null && d['table'] != null)
+      OutlinedButton(onPressed: importTable, child: Text(l.load)),
+    if (d['table'] != null) ...[
+      const SizedBox(height: 8),
+      TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+          minimumSize: const Size(48, 48),
+        ),
+        onPressed: clearTable,
+        icon: const Icon(Icons.remove_circle_outline),
+        label: Text(l.resetTable),
+      ),
+    ],
     notifications(),
   ];
   Widget prayerMonth() {
@@ -507,6 +594,7 @@ extension Tools on Home {
             final available = schedule.prayer('Fajr', date) != null;
             return Material(
               color: date == today ? tone(0) : Colors.transparent,
+              // Today is also labelled in text below, never colour-only.
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 key: ValueKey('prayer-${iso(date)}'),
@@ -516,7 +604,7 @@ extension Tools on Home {
                   switchCalendar(0);
                 },
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -530,19 +618,43 @@ extension Tools on Home {
                               ),
                             ),
                           ),
+                          if (date == today)
+                            Text(
+                              l.today,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                              ),
+                            ),
+                          const SizedBox(width: 8),
                           const Icon(Icons.chevron_right),
                         ],
                       ),
+                      const SizedBox(height: 8),
                       if (!available)
-                        Text(l.unavailable)
+                        Text(
+                          l.unavailable,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        )
                       else
                         Wrap(
-                          spacing: 14,
-                          runSpacing: 6,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             for (final (i, p) in prayers.indexed)
                               Text(
                                 '${names[i]} · ${time(schedule.prayer(p, date))}',
+                                style: const TextStyle(
+                                  fontFeatures: [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                           ],
                         ),
@@ -607,6 +719,8 @@ extension Tools on Home {
     final result = await dialog<String>(
       l.load,
       (c, _) => stack([
+        Text(l.missing),
+        Text(l.local),
         TextFormField(
           maxLines: 6,
           decoration: const InputDecoration(labelText: 'JSON'),
@@ -643,7 +757,22 @@ extension Tools on Home {
 
   List<Widget> qibla() {
     final coords = cities[d['city']];
-    if (coords == null) return [location()];
+    if (coords == null)
+      return [
+        panel([
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: tone(0),
+              child: const Icon(Icons.explore_outlined),
+            ),
+          ),
+          Center(child: heading(l.qibla)),
+          Text(l.qiblaMeaning, textAlign: TextAlign.center),
+          Text(l.manual, textAlign: TextAlign.center),
+        ]),
+        location(),
+      ];
     final b = bearing(coords.$2, coords.$3);
     return [
       Container(
@@ -651,12 +780,12 @@ extension Tools on Home {
           borderRadius: BorderRadius.circular(20),
           gradient: const RadialGradient(
             radius: .85,
-            colors: [Color(0xff1b4332), Color(0xff0b241c)],
+            colors: [green, darkGround],
           ),
         ),
         padding: const EdgeInsets.all(24),
         child: DefaultTextStyle.merge(
-          style: const TextStyle(color: Colors.white, height: 1.4),
+          style: const TextStyle(color: cream, height: 1.4),
           child: stack([
             Center(
               child: Text(
@@ -881,13 +1010,43 @@ extension Tools on Home {
           link(l.mealSetup, Icons.tune, mealSettings),
           if (mealSummary() != null)
             link(l.shareMeals, Icons.share_outlined, shareMeals),
+          // Suhoor/Iftar are the deciding numbers of this screen: large
+          // tabular time first, equal outlined Add actions (no competing
+          // filled primaries), Lists demoted to a quiet link row.
           for (int i = 5; i < 7; i++)
             panel([
-              heading(names[i]),
-              Text(time(agenda.prayer(anchors[i], day))),
-              btn(l.add, () => editor(meal: i)),
+              Text(
+                names[i],
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                time(agenda.prayer(anchors[i], day)),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (agenda.prayer(anchors[i], day) == null)
+                Text(l.missing)
+              else
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => editor(meal: i),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l.add),
+                ),
             ]),
-          btn(l.lists, () => go('/plan/lists')),
+          if (d['table'] == null && d['city'] != null)
+            btn(l.load, importTable),
+          link(l.lists, Icons.checklist, () => go('/plan/lists')),
         ],
       ],
     ];
@@ -921,8 +1080,27 @@ extension Tools on Home {
       false,
     );
 
+    Future<void> increment() async {
+      tasbihUndo.add(count);
+      if (tasbihUndo.length > 50) tasbihUndo.removeAt(0);
+      final next = count + 1;
+      if (haptic && d['motion'] != true) {
+        if (target > 0 && next == target) {
+          HapticFeedback.mediumImpact();
+        } else {
+          HapticFeedback.lightImpact();
+        }
+      }
+      await updateTasbih(next);
+    }
+
     return [
-      panel([
+      // Tap anywhere on the counter panel counts; Undo/Reset buttons
+      // inside still win their own taps.
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: increment,
+        child: panel([
         if (phrase.isNotEmpty)
           Center(
             child: Text(phrase, style: Theme.of(context).textTheme.titleMedium),
@@ -931,22 +1109,12 @@ extension Tools on Home {
           child: Semantics(
             button: true,
             liveRegion: true,
+            onTap: increment,
             label: '${l.tasbihCount}: ${digits.format(count)}',
-            child: InkWell(
+            child: ExcludeSemantics(
+              child: InkWell(
               borderRadius: BorderRadius.circular(80),
-              onTap: () async {
-                tasbihUndo.add(count);
-                if (tasbihUndo.length > 50) tasbihUndo.removeAt(0);
-                final next = count + 1;
-                if (haptic && d['motion'] != true) {
-                  if (target > 0 && next == target) {
-                    HapticFeedback.mediumImpact();
-                  } else {
-                    HapticFeedback.lightImpact();
-                  }
-                }
-                await updateTasbih(next);
-              },
+              onTap: increment,
               child: Container(
                 width: MediaQuery.textScalerOf(context).scale(14) > 18
                     ? double.infinity
@@ -971,19 +1139,25 @@ extension Tools on Home {
                       digits.format(count),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontFamily: 'Editorial',
                         fontSize: 48,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (target > 0)
                       Text(
                         '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
                         textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     const SizedBox(height: 8),
                     Text(l.tasbihCount, textAlign: TextAlign.center),
                   ],
                 ),
+              ),
+            ),
               ),
             ),
           ),
@@ -1004,7 +1178,7 @@ extension Tools on Home {
                 label: Text(l.undo),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: count == 0
@@ -1020,7 +1194,8 @@ extension Tools on Home {
             ),
           ],
         ),
-      ]),
+        ]),
+      ),
       panel([
         heading(l.target),
         choices(

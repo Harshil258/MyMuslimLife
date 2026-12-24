@@ -32,7 +32,7 @@ extension Planner on Home {
             children: [for (final id in active) Chip(label: Text(titles[id]))],
           ),
       ]),
-      familyPriority(),
+      panel([familyPriority()]),
       for (final (index, id) in (d['cards'] as List).cast<int>().indexed)
         panel([
           toggle(
@@ -60,15 +60,15 @@ extension Planner on Home {
                 ),
           ]),
         ]),
-      btn(
-        l.reset,
-        () => save(
+      OutlinedButton(
+        onPressed: () => save(
           (x) => x
             ..['cards'] = [0, 1, 2, 3]
             ..['hidden'] = []
             ..['pins'] = []
             ..remove('familyPin'),
         ),
+        child: Text(l.reset),
       ),
     ];
   }
@@ -107,7 +107,7 @@ extension Planner on Home {
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 12,
+                  vertical: 8,
                 ),
                 leading: CircleAvatar(
                   backgroundColor: tone(0),
@@ -158,12 +158,12 @@ extension Planner on Home {
           ),
         ),
       ),
+      ...content,
       if (d['trip'] != null)
         link(l.backHome, Icons.flight_land, endTrip, tripLine),
       if (busyToday) link(l.busy, Icons.filter_list, () => go('/today/adapt')),
       if (paused)
         link(l.quiet, Icons.notifications_paused, () => go('/today/adapt')),
-      ...content,
       if (d['familyPin'] == true)
         link(l.familyPin, Icons.groups_outlined, () => go('/circle')),
       if ([0, 1, 2, 5, 6, 7].any(pinned))
@@ -206,15 +206,12 @@ extension Planner on Home {
           },
           child: Text(l.stop),
         ),
-      ]),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
+        TextButton.icon(
           onPressed: () => go('/today/edit'),
           icon: const Icon(Icons.dashboard_customize_outlined),
           label: Text(l.edit),
         ),
-      ),
+      ]),
     ];
   }
 
@@ -224,10 +221,11 @@ extension Planner on Home {
       Text(l.delay),
       if (paused) ...[
         Text(
-          tz.TZDateTime.fromMillisecondsSinceEpoch(
-            agenda.zone,
-            d['pause'],
-          ).toString(),
+          '${stamp(tz.TZDateTime.fromMillisecondsSinceEpoch(agenda.zone, d['pause']))} · ${time(tz.TZDateTime.fromMillisecondsSinceEpoch(agenda.zone, d['pause']))}',
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
         btn(l.restore, () => save((x) => x.remove('pause'))),
       ],
@@ -235,20 +233,30 @@ extension Planner on Home {
         for (final hours in [1, 4, 12, 24])
           Builder(
             builder: (_) {
-              final label = hours == 1 ? l.oneHour : '$hours ${l.hours}';
-              return btn(label, () async {
-                if (await confirm(l.quiet, label))
-                  await save(
-                    (x) => x['pause'] = now
-                        .add(Duration(hours: hours))
-                        .millisecondsSinceEpoch,
-                  );
-              });
+              final label = hours == 1
+                  ? l.oneHour
+                  : '${NumberFormat.decimalPattern(lang).format(hours)} ${l.hours}';
+              return OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: () async {
+                  if (await confirm(l.quiet, label))
+                    await save(
+                      (x) => x['pause'] = now
+                          .add(Duration(hours: hours))
+                          .millisecondsSinceEpoch,
+                    );
+                },
+                child: Text(label),
+              );
             },
           ),
       ]),
     ], 1),
     heading(l.flex),
+    if (!agenda.on(today).any((e) => e.task['mode'] == 0 && !e.done))
+      panel([Text(l.empty)]),
     for (final e in agenda.on(today))
       if (e.task['mode'] == 0 && !e.done)
         link(e.task['title'], Icons.arrow_forward, () => postpone(e), l.later),
@@ -260,20 +268,42 @@ extension Planner on Home {
     return [
       if (review) ...[
         bar(),
-        Text(place),
-        if (es.isEmpty) panel([Text(l.empty)], 0),
+        Text(
+          place,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (es.isEmpty)
+          panel([
+            Center(
+              child: CircleAvatar(
+                radius: 24,
+                backgroundColor: tone(0),
+                child: const Icon(Icons.event_available_outlined),
+              ),
+            ),
+            Center(child: heading(l.empty)),
+            btn(l.add, () => editor()),
+          ]),
         if (!day.isAfter(today) &&
             es.any((e) => e.task['mode'] == 0 || e.task['mode'] == 3))
           btn(l.later, () => dayChange(true, reviewDate: day)),
         for (final e in es) taskTile(e),
       ] else ...[
         calendarHeader(),
-        if (es.isNotEmpty)
-          choices(
+        // Category filter stays mounted even on an empty day so its
+        // position and selected state never jump.
+        Semantics(
+          container: true,
+          label: l.category,
+          child: choices(
             [l.all, l.work, l.personal, l.home, l.study],
             planCategory == null ? 0 : planCategory! + 1,
             (i) => setPlanCategory(i == 0 ? null : i - 1),
           ),
+        ),
         ...timeline(
           planCategory == null
               ? es
@@ -400,9 +430,29 @@ extension Planner on Home {
         if (t['repeat'] != 0) Text(frequencies[t['repeat']]),
         if (!e.done && t['mode'] == 0)
           btn(l.suggest, () => Navigator.pop(c, 4)),
-        if (!e.done) btn(l.edit, () => Navigator.pop(c, 1)),
-        if (!e.done && t['mode'] != 1) btn(l.later, () => Navigator.pop(c, 2)),
-        btn(l.remove, () => Navigator.pop(c, 3)),
+        if (!e.done)
+          if (t['mode'] == 0)
+            OutlinedButton(
+              onPressed: () => Navigator.pop(c, 1),
+              child: Text(l.edit),
+            )
+          else
+            btn(l.edit, () => Navigator.pop(c, 1)),
+        if (!e.done && t['mode'] != 1)
+          OutlinedButton(
+            onPressed: () => Navigator.pop(c, 2),
+            child: Text(l.later),
+          ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
+            minimumSize: const Size(48, 48),
+          ),
+          onPressed: () => Navigator.pop(c, 3),
+          child: Text(l.remove),
+        ),
       ]),
     );
     var future = false;
@@ -414,7 +464,10 @@ extension Planner on Home {
         frequencies[t['repeat']],
         (cx, _) => stack([
           btn(l.single, () => Navigator.pop(cx, false)),
-          btn(l.future, () => Navigator.pop(cx, true)),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(cx, true),
+            child: Text(l.future),
+          ),
         ]),
       );
       if (scope == null) return;
@@ -513,6 +566,29 @@ extension Planner on Home {
       final start = date(t['date']);
       return stack([
         field('title', l.title, limit: 120),
+        if (error != null)
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Text(l.local),
         choices(
           [
@@ -531,7 +607,6 @@ extension Planner on Home {
           }),
         ),
         if (creatingList) ...[
-          if (error != null) Text(error!),
           btn(l.save, () async {
             final String name = t['title'].trim();
             if (name.isEmpty) {
@@ -550,22 +625,34 @@ extension Planner on Home {
             (v) => set(() => t['category'] = v),
           ),
           field('length', '${l.mins} · 5–720'),
-          btn(stamp(start), () async {
-            final v = await pick(start);
-            if (v != null && c.mounted) set(() => t['date'] = iso(v));
-          }),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () async {
+              final v = await pick(start);
+              if (v != null && c.mounted) set(() => t['date'] = iso(v));
+            },
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(stamp(start)),
+          ),
           choices(
             [l.flex, l.fixed, l.relative, l.none],
             t['mode'],
             (i) => set(() => t['mode'] = i),
           ),
           if (t['mode'] == 1)
-            btn(
-              TimeOfDay(
-                hour: t['minutes'] ~/ 60,
-                minute: t['minutes'] % 60,
-              ).format(context),
-              () async {
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: const Icon(Icons.schedule_outlined),
+              label: Text(
+                TimeOfDay(
+                  hour: t['minutes'] ~/ 60,
+                  minute: t['minutes'] % 60,
+                ).format(context),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              onPressed: () async {
                 final v = await showTimePicker(
                   context: c,
                   initialTime: TimeOfDay(
@@ -593,12 +680,20 @@ extension Planner on Home {
             ),
             if (t['from'] != null)
               for (final k in ['from', 'to'])
-                btn(
-                  '${k == 'from' ? l.start : l.finish} · ${clockLabel(t[k])}',
-                  () async {
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () async {
                     final m = await minutePicker(t[k]);
                     if (m != null && c.mounted) set(() => t[k] = m);
                   },
+                  child: Text(
+                    '${k == 'from' ? l.start : l.finish} · ${clockLabel(t[k])}',
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
           ],
           if (t['mode'] == 1 &&
@@ -655,10 +750,17 @@ extension Planner on Home {
             if (limited)
               field('count', l.occurrences)
             else
-              btn(t['until'] ?? l.until, () async {
-                final v = await pick(start);
-                if (v != null && c.mounted) set(() => t['until'] = iso(v));
-              }),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: () async {
+                  final v = await pick(start);
+                  if (v != null && c.mounted) set(() => t['until'] = iso(v));
+                },
+                icon: const Icon(Icons.event_outlined),
+                label: Text(t['until'] ?? l.until),
+              ),
           ],
           if (t['repeat'] != 0 && !limited && t['until'] != null)
             TextButton(
@@ -667,11 +769,6 @@ extension Planner on Home {
             ),
           if (t['mode'] == 1 || t['mode'] == 2)
             toggle(l.alerts, t['alert'], (v) => set(() => t['alert'] = v)),
-          if (error != null)
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
           btn(l.preview, () async {
             if (t['repeat'] == 0) {
               t['interval'] = 1;
@@ -767,9 +864,9 @@ extension Planner on Home {
                   l.conflict,
                   (cx, _) => stack([
                     Text([...previews, ...conflicts].join('\n')),
-                    btn(
-                      '${l.edit} · ${time(candidate)}',
-                      () => Navigator.pop(cx, true),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(cx, true),
+                      child: Text('${l.edit} · ${time(candidate)}'),
                     ),
                     btn(l.keep, () => Navigator.pop(cx, false)),
                   ]),
@@ -824,19 +921,44 @@ extension Planner on Home {
   }
 
   List<Widget> lists() => [
-    btn(l.add, () async {
-      final name = await input(l.title);
-      if (name != null)
-        await save((x) => x['lists'].add({'name': name, 'items': []}));
-    }),
+    if ((d['lists'] as List).isEmpty)
+      panel([
+        Center(
+          child: CircleAvatar(
+            radius: 24,
+            backgroundColor: tone(0),
+            child: const Icon(Icons.checklist_outlined),
+          ),
+        ),
+        Center(child: heading(l.lists)),
+        Text(l.local, textAlign: TextAlign.center),
+        btn(l.add, () async {
+          final name = await input(l.title);
+          if (name != null)
+            await save((x) => x['lists'].add({'name': name, 'items': []}));
+        }),
+      ])
+    else
+      btn(l.add, () async {
+        final name = await input(l.title);
+        if (name != null)
+          await save((x) => x['lists'].add({'name': name, 'items': []}));
+      }),
     for (final (i, a) in (d['lists'] as List).indexed)
       panel([
         heading(a['name']),
         Text(
-          "${(a['items'] as List).where((item) => item['done'] == true).length} / ${a['items'].length}",
+          '${NumberFormat.decimalPattern(lang).format((a['items'] as List).where((item) => item['done'] == true).length)} / ${NumberFormat.decimalPattern(lang).format(a['items'].length)}',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
+        if ((a['items'] as List).isEmpty) Text(l.empty),
         for (final (j, item) in (a['items'] as List).indexed) ...[
           CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
             value: item['done'],
             title: Text(item['title']),
             onChanged: (v) => save(
@@ -844,57 +966,74 @@ extension Planner on Home {
               item['title'],
             ),
           ),
-          row([
-            for (final step in [-1, 1])
-              if (j + step >= 0 && j + step < a['items'].length)
-                IconButton(
-                  tooltip: step < 0
-                      ? WidgetsLocalizations.of(context).reorderItemUp
-                      : WidgetsLocalizations.of(context).reorderItemDown,
-                  onPressed: () => save((x) {
-                    final List items = x['lists'][i]['items'];
-                    items.insert(j + step, items.removeAt(j));
-                  }, item['title']),
-                  icon: Icon(
-                    step < 0 ? Icons.arrow_upward : Icons.arrow_downward,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final step in [-1, 1])
+                if (j + step >= 0 && j + step < a['items'].length)
+                  IconButton(
+                    tooltip: step < 0
+                        ? WidgetsLocalizations.of(context).reorderItemUp
+                        : WidgetsLocalizations.of(context).reorderItemDown,
+                    onPressed: () => save((x) {
+                      final List items = x['lists'][i]['items'];
+                      items.insert(j + step, items.removeAt(j));
+                    }, item['title']),
+                    icon: Icon(
+                      step < 0 ? Icons.arrow_upward : Icons.arrow_downward,
+                    ),
                   ),
-                ),
-            IconButton(
-              tooltip: l.edit,
-              onPressed: () async {
-                final v = await input(l.title, item['title']);
-                if (v != null)
-                  await save(
-                    (x) => x['lists'][i]['items'][j]['title'] = v,
-                    item['title'],
-                  );
-              },
-              icon: const Icon(Icons.edit_outlined),
-            ),
-            IconButton(
-              tooltip: l.remove,
-              onPressed: () => save(
-                (x) => x['lists'][i]['items'].removeAt(j),
-                item['title'],
+              IconButton(
+                tooltip: l.edit,
+                onPressed: () async {
+                  final v = await input(l.title, item['title']);
+                  if (v != null)
+                    await save(
+                      (x) => x['lists'][i]['items'][j]['title'] = v,
+                      item['title'],
+                    );
+                },
+                icon: const Icon(Icons.edit_outlined),
               ),
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ]),
+              IconButton(
+                tooltip: l.remove,
+                color: Theme.of(context).colorScheme.error,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => save(
+                  (x) => x['lists'][i]['items'].removeAt(j),
+                  item['title'],
+                ),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
         ],
-        btn(l.add, () async {
-          final v = await input(l.title);
-          if (v != null)
-            await save(
-              (x) => x['lists'][i]['items'].add({'title': v, 'done': false}),
-              v,
-            );
-        }),
-        TextButton(
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () async {
+            final v = await input(l.title);
+            if (v != null)
+              await save(
+                (x) => x['lists'][i]['items'].add({'title': v, 'done': false}),
+                v,
+              );
+          },
+          icon: const Icon(Icons.add_rounded),
+          label: Text(l.add),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            minimumSize: const Size(48, 48),
+          ),
           onPressed: () async {
             if (await confirm(l.remove, a['name']))
               await save((x) => x['lists'].removeAt(i), a['name']);
           },
-          child: Text(l.remove),
+          icon: const Icon(Icons.delete_outline),
+          label: Text(l.remove),
         ),
       ]),
   ];
@@ -928,7 +1067,7 @@ extension Planner on Home {
               borderRadius: BorderRadius.circular(20),
               gradient: const RadialGradient(
                 radius: .85,
-                colors: [Color(0xff1b4332), Color(0xff0b241c)],
+                colors: [green, darkGround],
               ),
             ),
             child: Center(
@@ -938,38 +1077,55 @@ extension Planner on Home {
                   aspectRatio: 1,
                   child: CustomPaint(
                     painter: FocusDial(liveRemaining / total),
-                    child: FractionallySizedBox(
-                      widthFactor: .64,
-                      heightFactor: .58,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              end == null
-                                  ? Icons.hourglass_empty_rounded
-                                  : Icons.timelapse_rounded,
-                              color: const Color(0xffffdb9d),
-                              size: 28,
-                            ),
-                            Text(
+                    // No FittedBox shrink: large-text users keep large text;
+                    // the column wraps/grows inside the dial instead.
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Semantics(
+                          liveRegion: true,
+                          label:
                               '${liveRemaining ~/ 60}:${(liveRemaining % 60).toString().padLeft(2, '0')}',
-                              textDirection: TextDirection.ltr,
-                              style: const TextStyle(
-                                fontFamily: 'Editorial',
-                                color: Colors.white,
-                                fontSize: 55,
-                              ),
+                          child: ExcludeSemantics(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  end == null
+                                      ? Icons.hourglass_empty_rounded
+                                      : Icons.timelapse_rounded,
+                                  color: goldOnDark,
+                                  size: 28,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  '${liveRemaining ~/ 60}:${(liveRemaining % 60).toString().padLeft(2, '0')}',
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: cream,
+                                    fontSize: 48,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  '${NumberFormat.decimalPattern(lang).format(total ~/ 60)} ${l.mins}',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: cream.withValues(alpha: .8),
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              '${total ~/ 60} ${l.mins}',
-                              style: const TextStyle(
-                                color: Color(0xffa7c4b5),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -1010,9 +1166,19 @@ extension Planner on Home {
               }
             }),
           )
-        else
-          Text(l.empty),
-        TextButton(
+        else ...[
+          Center(child: heading(l.empty)),
+          btn(
+            l.start,
+            () => save(
+              (x) => x
+                ..remove('end')
+                ..['left'] = total,
+            ),
+          ),
+        ],
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () async {
             if (await confirm(l.reset))
               await save(

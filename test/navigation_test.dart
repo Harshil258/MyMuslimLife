@@ -13,11 +13,11 @@ void main() {
     t,
   ) async {
     final life = Life(
-      initial()..addAll({'stage': 4, 'age': 'adult', 'lang': 'en'}),
+      initial()..addAll({'stage': 2, 'age': 'adult', 'lang': 'en'}),
     );
     await mount(t, life);
     await tap(t, 'Continue');
-    expect(life.data['stage'], 5);
+    expect(life.data['stage'], 3);
     expect(find.text('Make it yours').hitTestable(), findsOneWidget);
     expect(
       t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels,
@@ -25,7 +25,7 @@ void main() {
     );
     await tap(t, '200%');
     await tap(t, 'Continue');
-    expect(life.data['stage'], 6);
+    expect(life.data['stage'], 4);
     expect(
       t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels,
       0,

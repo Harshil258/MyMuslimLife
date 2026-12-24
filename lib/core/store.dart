@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:timezone/timezone.dart';
 
 import 'domain.dart';
+import 'habit.dart';
 import '../l10n/app_localizations.dart';
 
 import 'dart:ui' show Locale, PlatformDispatcher;
@@ -313,12 +314,17 @@ class Life extends ChangeNotifier {
     final a = Agenda(data);
     final days = civil(TZDateTime.from(now, a.zone));
     final times = <int, int>{};
-    void add(DateTime? t, int mode, {bool sensitive = false}) {
+    void add(
+      DateTime? t,
+      int mode, {
+      bool sensitive = false,
+      bool quietExempt = false,
+    }) {
       if (t == null) return;
       if (before != null && t.millisecondsSinceEpoch >= before ||
           from != null && t.millisecondsSinceEpoch < from)
         return;
-      final q = data['quiet'];
+      final q = quietExempt ? null : data['quiet'];
       if (q != null) {
         final lt = TZDateTime.from(t, a.zone);
         final m = lt.hour * 60 + lt.minute;
@@ -348,12 +354,19 @@ class Life extends ChangeNotifier {
         );
       for (int i = 0; i <= 7; i++) {
         final d = days.add(Duration(days: i));
-        for (final p in data['alerts']) {
-          add(
-            a.prayer(p, d),
-            data['channels']?[p] ?? defaultMode,
-            sensitive: true,
-          );
+        // Excused/period mode pauses prayer alerts shame-free; the
+        // habit plan below applies the same rule to its own kinds.
+        if (!excusedOn(data, d)) {
+          for (final p in data['alerts']) {
+            add(
+              a.prayer(p, d),
+              data['channels']?[p] ?? defaultMode,
+              sensitive: true,
+              // Once a habit plan exists, enabled prayer alerts are
+              // prayer-class: quiet hours silence extras, not Fajr.
+              quietExempt: data['notifyPlan'] != null,
+            );
+          }
         }
         if (data['notify'] == true) {
           for (final e in a.on(d)) {
@@ -364,6 +377,40 @@ class Life extends ChangeNotifier {
             if (!e.done && e.task['alert'] == true)
               add(e.time, defaultMode, sensitive: e.task['kind'] == 2);
           }
+        }
+      }
+      // Habit notification plan: caps/quiet/prayer-window rules live in
+      // core/habit.dart; here we only merge instants into the existing
+      // alarm channel map (dedupe by instant keeps the adhan mode).
+      // User-created task reminders above are appointments, not
+      // engagement pings, so they stay outside the habit budget.
+      if (data['notifyPlan'] != null) {
+        final planDays = [
+          for (int i = 0; i <= 7; i++) days.add(Duration(days: i)),
+        ];
+        final planned = planNotifications(
+          data: data,
+          now: now,
+          days: planDays,
+          times: {
+            for (final d in planDays)
+              d: {for (final name in anchors) name: a.prayer(name, d)},
+          },
+          minuteOfDay: (t) {
+            final lt = TZDateTime.from(t, a.zone);
+            return lt.hour * 60 + lt.minute;
+          },
+          wallTime: (day, minutes) => wall(a.zone, day, minutes),
+        );
+        for (final p in planned) {
+          add(
+            p.time,
+            (p.kind == NotifyKind.adhan && p.prayer != null)
+                ? (data['channels']?[p.prayer] ?? defaultMode)
+                : defaultMode,
+            sensitive: isPrayerClass(p.kind),
+            quietExempt: isPrayerClass(p.kind),
+          );
         }
       }
     }

@@ -109,11 +109,10 @@ void main() {
   testWidgets('Q30 onboard and create at 200%', (t) async {
     final life = Life(initial());
     await mount(t, life, scale: 2);
+    // Habit funnel: <=4 questions, then first win (Add activity).
     for (final s in [
       'Continue',
-      'Continue as guest',
       'Adult',
-      'Continue',
       'Continue',
       'Continue',
       'Continue',
@@ -757,19 +756,15 @@ void main() {
       expect(life.data['precise'], isNull);
     },
   );
-  testWidgets(
-    'O04 skip resets priorities and family shortcut can be restored',
-    (t) async {
-      final life = guest();
-      life.data['stage'] = 3;
-      await mount(t, life);
-      await tap(t, 'Family shortcut');
-      expect(life.data['familyPin'], true);
-      await tap(t, 'Skip');
-      expect(life.data['familyPin'], isNull);
-      expect(life.data['stage'], 4);
-    },
-  );
+  testWidgets('O04 goal question sets struggle and advances', (t) async {
+    final life = guest();
+    life.data['stage'] = 1;
+    await mount(t, life);
+    await tap(t, 'Fajr');
+    expect(life.data['struggle'], 'fajr');
+    await tap(t, 'Continue');
+    expect(life.data['stage'], 2);
+  });
   testWidgets('Q07 local month revision is previewed, scoped and removable', (
     t,
   ) async {

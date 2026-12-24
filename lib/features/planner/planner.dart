@@ -81,7 +81,7 @@ extension Planner on Home {
     final log = Map<String, dynamic>.from((d['prayerLog'] as Map?) ?? {});
     final mask = (log[iso(today)] as int?) ?? 0;
     final marked = [0, 1, 2, 3, 4].where((i) => mask & (1 << i) != 0).length;
-    final streak = prayerStreak(log, today);
+    final streak = prayerStreakWithGrace(log, today, data: d);
     final present = prayerDaysPresent(log, today);
     final next = upcomingIslamicDays(
       today,
@@ -133,7 +133,9 @@ extension Planner on Home {
             ),
         ],
       ),
-      if (streak > 0 || present > 0)
+      if (excusedOn(d, today))
+        Text(l.quiet, style: TextStyle(color: scheme.onSurfaceVariant)),
+      if (!excusedOn(d, today) && (streak > 0 || present > 0))
         Text(
           [
             if (streak > 0) '🔥 $streak',
@@ -201,7 +203,8 @@ extension Planner on Home {
                 onTap: () => editor(),
               ),
             ),
-          for (final e in entries.take(d['style'] == 0 ? 1 : 3)) taskTile(e),
+          for (final e in entries.take(d['style'] == 0 ? 1 : homeStepDose(d)))
+            taskTile(e),
         ]);
         continue;
       }
@@ -239,7 +242,10 @@ extension Planner on Home {
         ),
       ),
       habitPanel(),
+      dynamicLeadCard(),
       ...content,
+      if (habitLevel(d) > 0) weeklyReflectionCard(),
+      if (habitLevel(d) > 0) shareInviteCard(),
       if (d['trip'] != null)
         link(l.backHome, Icons.flight_land, endTrip, tripLine),
       if (busyToday) link(l.busy, Icons.filter_list, () => go('/today/adapt')),

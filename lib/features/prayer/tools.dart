@@ -344,7 +344,7 @@ extension Tools on Home {
   Future<void> online() async {
     final String city = d['city'];
     final date = day;
-    bool hanafi = false;
+    bool hanafi = d['hanafi'] == true;
     final granted = await dialog<bool>(
       l.onlineTimes,
       (c, update) => stack([
@@ -1218,21 +1218,16 @@ extension Tools on Home {
           targetIndex,
           (i) => updateTasbih(count, nextTarget: targets[i]),
         ),
-        link(
-          l.customTarget,
-          Icons.edit_outlined,
-          () async {
-            final v = await input(l.customTarget, target > 0 ? '$target' : '');
-            if (v == null || !mounted) return;
-            final parsed = int.tryParse(v);
-            if (parsed == null || parsed < 1 || parsed > 9999) {
-              msg(l.invalid);
-              return;
-            }
-            await updateTasbih(count, nextTarget: parsed);
-          },
-          target > 0 && targetIndex < 0 ? digits.format(target) : null,
-        ),
+        link(l.customTarget, Icons.edit_outlined, () async {
+          final v = await input(l.customTarget, target > 0 ? '$target' : '');
+          if (v == null || !mounted) return;
+          final parsed = int.tryParse(v);
+          if (parsed == null || parsed < 1 || parsed > 9999) {
+            msg(l.invalid);
+            return;
+          }
+          await updateTasbih(count, nextTarget: parsed);
+        }, target > 0 && targetIndex < 0 ? digits.format(target) : null),
         heading(l.phrase),
         choices(
           phrases,
@@ -1242,15 +1237,10 @@ extension Tools on Home {
             nextPhrase: phrase == phrases[i] ? '' : phrases[i],
           ),
         ),
-        link(
-          l.phrase,
-          Icons.edit_note,
-          () async {
-            final v = await input(l.phrase, phrase);
-            if (v != null && mounted) await updateTasbih(count, nextPhrase: v);
-          },
-          phrase.isNotEmpty && !phrases.contains(phrase) ? phrase : null,
-        ),
+        link(l.phrase, Icons.edit_note, () async {
+          final v = await input(l.phrase, phrase);
+          if (v != null && mounted) await updateTasbih(count, nextPhrase: v);
+        }, phrase.isNotEmpty && !phrases.contains(phrase) ? phrase : null),
         toggle(l.haptics, haptic, (v) => updateTasbih(count, nextHaptic: v)),
       ]),
     ];

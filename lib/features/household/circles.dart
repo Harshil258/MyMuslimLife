@@ -800,13 +800,15 @@ extension Circles on Home {
           () => go('/account/sign-in'),
           '${l.guest} · ${l.local}',
         ),
+        link(l.exportData, Icons.download_outlined, () => go('/settings')),
+        // Habit first: membership is a quiet secondary entry, never
+        // in front of prayer/Qur'an basics (free forever, see plus).
         link(
           l.plus,
           Icons.workspace_premium_outlined,
           () => go('/account/plus'),
-          l.unavailable,
+          l.local,
         ),
-        link(l.exportData, Icons.download_outlined, () => go('/settings')),
       ]),
     ];
   }

@@ -196,7 +196,13 @@ class Agenda {
   TZDateTime? prayer(String name, DateTime day) =>
       _prayerCache.putIfAbsent((name, day), () {
         final v = data['table']?['days']?[iso(day)]?[name];
-        return v == null ? null : wall(zone, day, v);
+        if (v == null) return null;
+        // Per-prayer masjid offset (-30..+30 min): calculated times can
+        // be matched to the user's local masjid, the trust fix users
+        // ask for when two nearby timetables disagree.
+        final raw = (data['prayerOffsets'] as Map?)?[name];
+        final offset = raw is int ? raw.clamp(-30, 30) : 0;
+        return wall(zone, day, v).add(Duration(minutes: offset));
       });
 
   Entry? resolve(Data task, DateTime d) {

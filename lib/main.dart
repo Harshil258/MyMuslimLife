@@ -19,6 +19,7 @@ import 'package:uuid/uuid.dart';
 import 'package:crypto/crypto.dart';
 
 import 'core/domain.dart';
+import 'core/habit.dart';
 import 'core/horizon.dart';
 import 'core/store.dart';
 import 'core/tokens.dart';
@@ -32,6 +33,7 @@ part 'features/settings/privacy.dart';
 part 'features/household/family.dart';
 part 'features/household/circles.dart';
 part 'features/space/space.dart';
+part 'features/habit/habit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1542,7 +1544,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               child: const Icon(Icons.add),
             )
           : null,
-      bottomNavigationBar: welcome && !child && d['stage'] != 2
+      bottomNavigationBar: welcome && !child
           ? SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(
@@ -1552,16 +1554,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                 AppSpace.sm + AppSpace.xs,
               ),
               child: btn(
-                switch (d['stage'] as int) {
-                  1 => l.guest,
-                  7 => l.skip,
-                  _ => l.next,
-                },
-                () => save((x) => x['stage'] = (d['stage'] as int) + 1),
-                // Final-stage Skip is not the primary; Add activity is.
-                variant: d['stage'] == 7
-                    ? BtnVariant.secondary
-                    : BtnVariant.primary,
+                // First-win stage finishes onboarding; value comes
+                // before any account or premium surface.
+                d['stage'] >= 4 ? l.guest : l.next,
+                () => save(
+                  (x) => x['stage'] = d['stage'] >= 4
+                      ? 8
+                      : (d['stage'] as int) + 1,
+                ),
               ),
             )
           : root && !wide
@@ -1652,17 +1652,25 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       child: Text(l.reset),
     ),
   ]);
+
+  /// Habit-first funnel: at most four questions (language, goal /
+  /// struggle, location + method, notification preference), then a
+  /// first win (mark a prayer / set the first reminder). No account,
+  /// no paywall, no ads before that win. Age stays on the goal screen
+  /// as the safety gate for child profiles. Legacy stages 5-7 from
+  /// the old 8-stage flow land on the first-win screen.
   List<Widget> onboard() {
     final int stage = d['stage'];
+    final step = stage.clamp(0, 4);
     return [
       if (stage > 0)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: BackButton(
-            onPressed: () => save((x) => x['stage'] = stage - 1),
+            onPressed: () => save((x) => x['stage'] = step - 1),
           ),
         ),
-      LinearProgressIndicator(value: (stage + 1) / 8),
+      LinearProgressIndicator(value: (step + 1) / 5),
       ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: RepaintBoundary(
@@ -1685,20 +1693,27 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ),
         ),
       ),
-      ...switch (stage) {
+      heading(l.welcome),
+      Text(l.local),
+      ...switch (step) {
+        // Q1: language.
         0 => [language()],
-        1 => [heading(l.welcome), Text(l.local)],
-        2 => [
+        // Q2: goal/struggle (+ age safety gate on the same screen).
+        1 => [
+          heading(l.priority),
+          choices(
+            struggleLabels,
+            HabitUi.struggleKeys.indexOf(d['struggle'] ?? ''),
+            (i) => save((x) => x['struggle'] = HabitUi.struggleKeys[i]),
+          ),
           heading(l.age),
           for (final a in ['adult', 'teen'])
             btn(
               a == 'adult' ? l.adult : l.teen,
-              () => save(
-                (x) => x
-                  ..['age'] = a
-                  ..['stage'] = 3,
-              ),
-              variant: BtnVariant.secondary,
+              () => save((x) => x['age'] = a),
+              variant: d['age'] == a
+                  ? BtnVariant.primary
+                  : BtnVariant.secondary,
             ),
           btn(
             l.child,
@@ -1706,36 +1721,48 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             variant: BtnVariant.secondary,
           ),
         ],
+        // Q3: location + Asr method.
+        2 => [
+          location(),
+          panel([
+            Text(l.asr),
+            choices(
+              [l.standardAsr, l.hanafi],
+              d['hanafi'] == true ? 1 : 0,
+              (i) => save((x) => x['hanafi'] = i == 1),
+            ),
+            Text(l.unreviewed),
+          ]),
+        ],
+        // Q4: notification preference (preset + channel). Permission
+        // is asked in context when a preset is chosen, not cold.
         3 => [
-          heading(l.priority),
-          ...cardSwitches(),
-          familyPriority(),
-          TextButton(
-            onPressed: () => save((x) {
-              x['hidden'] = [];
-              x.remove('familyPin');
-              x['stage'] = 4;
-            }),
-            child: Text(l.skip),
-          ),
+          style(),
+          panel([
+            heading(l.alerts),
+            Text('≤2/${l.daily} · ≤7/${l.weekly} · ${l.local}'),
+            choices(
+              [l.simple, l.standard, l.expressive],
+              d['notifyPreset'] ?? 1,
+              (i) async {
+                if (!await permission()) return;
+                await save(
+                  (x) => x
+                    ..['notifyPreset'] = i
+                    ..['notifyPlan'] = notifyPreset(i),
+                );
+              },
+            ),
+            choices(
+              channelLabels,
+              d['channel'] ?? 0,
+              (v) => save((x) => x['channel'] = v),
+            ),
+            Text(l.delay),
+          ]),
         ],
-        4 => [location()],
-        5 => [style()],
-        6 => [notifications()],
-        _ => [
-          Wrap(
-            spacing: AppSpace.sm,
-            runSpacing: AppSpace.sm,
-            children: [
-              for (final s in [l.starterWalk, l.starterRead, l.starterFamily])
-                ActionChip(
-                  label: Text(s),
-                  onPressed: () => editor(first: true, initialTitle: s),
-                ),
-            ],
-          ),
-          btn(l.add, () => editor(first: true)),
-        ],
+        // First win.
+        _ => firstWin(),
       },
     ];
   }
@@ -1781,6 +1808,8 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     style(),
     location(),
     notifications(),
+    notificationPlanPanel(),
+    personalizationPanel(),
     link(l.adjust, Icons.tune, () => go('/today/adapt')),
     link(l.edit, Icons.dashboard_customize, () => go('/today/edit')),
     link(l.pinClock, Icons.widgets_outlined, clockSettings),

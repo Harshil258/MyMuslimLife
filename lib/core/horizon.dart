@@ -1,193 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import 'tokens.dart';
-
-/// An original, decorative landscape. No part of it encodes prayer or lunar data.
-class Horizon extends CustomPainter {
-  const Horizon(this.mirror);
-  final bool mirror;
-  @override
-  void paint(Canvas c, Size size) {
-    final w = size.width, h = size.height;
-    if (mirror) {
-      c.translate(w, 0);
-      c.scale(-1, 1);
-    }
-    final rect = Offset.zero & size;
-    final p = Paint();
-    c.drawRect(
-      rect,
-      p
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [darkGround, green, horizonHill],
-        ).createShader(rect),
-    );
-    final sun = Offset(w * .81, h - 101);
-    c.drawCircle(
-      sun,
-      150,
-      p
-        ..shader = const RadialGradient(
-          colors: [sunGlow, sunGlowFade],
-        ).createShader(Rect.fromCircle(center: sun, radius: 150)),
-    );
-    p.shader = null;
-    for (final r in [39.0, 56.0, 76.0, 101.0, 131.0]) {
-      c.drawCircle(
-        sun,
-        r,
-        p
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .8
-          ..color = sunRing,
-      );
-    }
-    p.style = PaintingStyle.fill;
-    final rng = math.Random(12);
-    for (int i = 0; i < 32; i++) {
-      final x = w * (.45 + .54 * rng.nextDouble()),
-          y = (h - 100) * rng.nextDouble();
-      final r = i % 7 == 0 ? 2.8 : .8;
-      p.color = star;
-      c.drawPath(
-        Path()
-          ..moveTo(x - r, y)
-          ..lineTo(x - .4, y - .4)
-          ..lineTo(x, y - r * 1.4)
-          ..lineTo(x + .4, y - .4)
-          ..lineTo(x + r, y)
-          ..lineTo(x + .4, y + .4)
-          ..lineTo(x, y + r * 1.4)
-          ..lineTo(x - .4, y + .4)
-          ..close(),
-        p,
-      );
-    }
-    c.drawCircle(sun, 24, p..color = sunCore);
-    c.save();
-    c.translate(0, h);
-    c.scale(w / 360, 1);
-    void fill(Path path, int color) =>
-        c.drawPath(path, p..color = Color(color));
-    fill(
-      Path()
-        ..moveTo(0, -52)
-        ..quadraticBezierTo(100, -112, 180, -77)
-        ..quadraticBezierTo(216, -57, 258, -83)
-        ..quadraticBezierTo(313, -114, 360, -96)
-        ..lineTo(360, 0)
-        ..lineTo(0, 0)
-        ..close(),
-      horizonHillLight.toARGB32(),
-    );
-    fill(
-      Path()
-        ..moveTo(0, -59)
-        ..quadraticBezierTo(110, -20, 231, -69)
-        ..quadraticBezierTo(292, -94, 360, -58)
-        ..lineTo(360, 0)
-        ..lineTo(0, 0)
-        ..close(),
-      horizonHill.toARGB32(),
-    );
-    fill(
-      Path()
-        ..moveTo(0, -38)
-        ..quadraticBezierTo(85, -94, 212, -38)
-        ..quadraticBezierTo(284, -12, 360, -78)
-        ..lineTo(360, 0)
-        ..lineTo(0, 0)
-        ..close(),
-      emeraldMid.toARGB32(),
-    );
-    void tree(double x, double y, double height, int color) {
-      fill(
-        Path()
-          ..moveTo(x, y - height)
-          ..cubicTo(x + 4, y - height * .82, x + 6, y - 4, x, y)
-          ..cubicTo(x - 6, y - 4, x - 4, y - height * .82, x, y - height),
-        color,
-      );
-    }
-
-    for (int i = 0; i < 24; i++) {
-      final x = 210 + i * 7.0;
-      tree(
-        x,
-        -23 - (x - 210) * .13,
-        10 + rng.nextDouble() * 25,
-        darkSurface.toARGB32(),
-      );
-    }
-    final ground = darkGround.toARGB32();
-    for (final x in [252.0, 327.0]) {
-      fill(
-        Path()
-          ..moveTo(x - 4, -27)
-          ..lineTo(x - 2, -85)
-          ..lineTo(x - 4, -89)
-          ..lineTo(x - 2, -89)
-          ..lineTo(x, -105)
-          ..lineTo(x + 2, -89)
-          ..lineTo(x + 4, -89)
-          ..lineTo(x + 2, -85)
-          ..lineTo(x + 4, -27)
-          ..close(),
-        ground,
-      );
-    }
-    fill(
-      Path()
-        ..moveTo(260, -26)
-        ..lineTo(260, -54)
-        ..lineTo(268, -54)
-        ..cubicTo(263, -73, 285, -74, 289, -92)
-        ..cubicTo(293, -74, 315, -73, 310, -54)
-        ..lineTo(319, -54)
-        ..lineTo(319, -26)
-        ..close(),
-      ground,
-    );
-    for (int i = 0; i < 6; i++) {
-      final x = 269.0 + i * 8;
-      fill(
-        Path()
-          ..moveTo(x, -41)
-          ..lineTo(x, -47)
-          ..quadraticBezierTo(x + 1.5, -52, x + 3, -47)
-          ..lineTo(x + 3, -41)
-          ..close(),
-        horizonWindow.toARGB32(),
-      );
-    }
-    fill(
-      Path()
-        ..moveTo(0, -28)
-        ..quadraticBezierTo(86, -5, 205, -26)
-        ..quadraticBezierTo(277, -37, 360, -38)
-        ..lineTo(360, 0)
-        ..lineTo(0, 0)
-        ..close(),
-      ground,
-    );
-    c.restore();
-    c.drawRect(
-      rect,
-      p
-        ..shader = const LinearGradient(
-          colors: [horizonScrimStrong, horizonScrimMid, horizonScrimFade],
-          stops: [0, .43, .8],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(Horizon old) => old.mirror != mirror;
-}
 
 class BearingDial extends CustomPainter {
   const BearingDial(this.angle);
@@ -263,7 +78,7 @@ class BearingDial extends CustomPainter {
       );
       canvas.rotate(math.pi);
     }
-    canvas.drawCircle(Offset.zero, 12, p..color = emeraldDeep);
+    canvas.drawCircle(Offset.zero, 12, p..color = midnight);
     canvas.drawCircle(Offset.zero, 6, p..color = brass);
   }
 
@@ -324,7 +139,7 @@ class FocusDial extends CustomPainter {
         ..style = PaintingStyle.fill
         ..color = gold,
     );
-    canvas.drawCircle(const Offset(0, -123), 4, p..color = emeraldMid);
+    canvas.drawCircle(const Offset(0, -123), 4, p..color = indigoShade);
   }
 
   @override

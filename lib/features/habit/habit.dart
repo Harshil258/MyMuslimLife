@@ -81,16 +81,17 @@ extension HabitUi on Home {
         ),
         link(
           l.quietHours,
-          Icons.bedtime_outlined,
+          LifeIconId.bedtime,
           quietHours,
           d['quiet'] == null
               ? l.off
               : '${clockLabel(d['quiet']['start'])} – ${clockLabel(d['quiet']['end'])}',
         ),
         if (d['quiet'] != null)
-          TextButton(
+          LifeButton(
+            label: l.restore,
+            kind: LifeButtonKind.text,
             onPressed: () => save((x) => x.remove('quiet')),
-            child: Text(l.restore),
           ),
       ],
     ]);
@@ -114,6 +115,17 @@ extension HabitUi on Home {
         struggleLabels,
         struggleKeys.indexOf(d['struggle'] ?? ''),
         (i) => save((x) => x['struggle'] = struggleKeys[i]),
+      ),
+      toggle(
+        'Hide weekly rhythm strip',
+        d['hideRhythm'] == true,
+        (b) => save((x) {
+          if (b) {
+            x['hideRhythm'] = true;
+          } else {
+            x.remove('hideRhythm');
+          }
+        }),
       ),
       toggle(l.quiet, excused, (b) async {
         if (!b) {
@@ -181,67 +193,332 @@ extension HabitUi on Home {
   /// Dynamic home lead: one card chosen by struggle + time-of-day
   /// phase (Friday/Ramadan/night-Fajr/morning-Qur'an...), linking to
   /// the existing screen for that behaviour.
-  Widget dynamicLeadCard() {
+  Widget? dynamicLeadCard() {
     final phase = homePhase(
       now: now,
       todayTimes: {for (final p in prayers) p: agenda.prayer(p, today)},
       ramadan: d['ramadan'] == true,
     );
     final lead = homeLeadCard(d, phase);
-    final (label, icon, route) = switch (lead) {
-      'jumuah' => ("Jumu'ah · Al-Kahf", Icons.mosque_outlined, '/tools/prayer'),
-      'ramadan' => (l.ramadan, Icons.nights_stay, '/tools/ramadan'),
-      'fajrPrep' => (
-        '${l.fajr} · ${l.quietHours}',
-        Icons.bedtime_outlined,
-        '/settings',
-      ),
-      'quran' => ("Qur'an · ${l.daily}", Icons.menu_book_outlined, '/space'),
-      'focus' => (l.focus, Icons.timer_outlined, '/plan/focus'),
-      'tasbih' => (l.tasbih, Icons.touch_app_outlined, '/tools/tasbih'),
-      _ => (l.upcoming, Icons.wb_twilight_rounded, '/tools/prayer'),
-    };
-    return panel([link(label, icon, () => go(route), l.today)], 1);
+    // Other destinations already have a shortcut or a seasonal row.
+    // Never imply that the journal contains a licensed Qur'an reader.
+    if (lead == 'fajrPrep' && !excusedOn(d, today) && !paused) {
+      return sleepLink();
+    }
+    if (lead == 'tasbih' && !pinned(5)) {
+      return link(l.tasbih, LifeIconId.touchApp, () => go('/tools/tasbih'));
+    }
+    return null;
   }
 
-  /// Weekly reflection entry: mercy-framed numbers + journal entry.
-  Widget weeklyReflectionCard() {
-    final log = Map<String, dynamic>.from((d['prayerLog'] as Map?) ?? {});
-    final r = weeklyReflection(log, today);
-    return panel([
-      heading('${l.weekly} · ${l.review}'),
+  Future<void> openFiveMinutesSheet() => dialog<void>(
+    '5-Minute Reset',
+    (c, _) => stack([
       Text(
-        '${r.prayers}/35 · ${l.fajr} ${r.fajr}/7 · ${r.daysPresent}/7 ${l.calendar}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w800,
-          fontFeatures: [FontFeature.tabularFigures()],
+        'Short on time or energy? Pick one calm micro-action right now:',
+        style: textStyles.bodySmall,
+      ),
+      link("Read 1–2 minutes of Qur'an", LifeIconId.menuBook, () {
+        Navigator.pop(c);
+        go('/tools/quran');
+      }),
+      link('Short Adhkar chapter', LifeIconId.wbTwilight, () {
+        Navigator.pop(c);
+        go('/tools/adhkar');
+      }),
+      link('33-count Tasbih pause', LifeIconId.touchApp, () {
+        Navigator.pop(c);
+        go('/tools/tasbih');
+      }),
+    ]),
+  );
+
+  /// Shown only when prior activity is >7 days stale: shame-free restart.
+  Widget? startAgainCard() {
+    if (!shouldShowStartAgain(d, today)) return null;
+    return ReadingPanel(
+      tone: tone(0),
+      child: stack([
+        Row(
+          children: [
+            LifeIcon(LifeIconId.wbTwilight, color: colors.primary),
+            const SizedBox(width: AppSpace.sm),
+            const Expanded(
+              child: Text(
+                'Start Again — Fresh beginning today',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
         ),
-      ),
-      link(
-        l.journal,
-        Icons.lock_outline,
-        () => go('/space/journal'),
-        l.journalHint,
-      ),
-    ]);
+        Text(
+          'Every return counts. Pick one gentle step now with a clean slate.',
+          style: textStyles.bodySmall,
+        ),
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
+          children: [
+            LifeButton(
+              label: '5-Minutes session',
+              onPressed: openFiveMinutesSheet,
+            ),
+            LifeButton(
+              label: l.prayer,
+              kind: LifeButtonKind.secondary,
+              onPressed: () => go('/tools/prayer'),
+            ),
+            LifeButton(
+              label: 'Dismiss',
+              kind: LifeButtonKind.text,
+              onPressed: () => save(
+                (x) => x['startAgainDismissedAt'] = iso(today),
+                null,
+                false,
+              ),
+            ),
+          ],
+        ),
+      ], gap: AppSpace.sm),
+    );
   }
 
-  /// Share/invite entry using existing content only: the user's own
-  /// weekly numbers plus the app name, confirmed before sharing.
-  Widget shareInviteCard() => panel([
-    link(l.invite, Icons.share_outlined, () async {
-      final log = Map<String, dynamic>.from((d['prayerLog'] as Map?) ?? {});
-      final r = weeklyReflection(log, today);
-      final text =
-          'My Muslim Life · ${l.weekly} ${r.prayers}/35 · ${l.fajr} ${r.fajr}/7';
-      if (!await confirm(l.invite, text) || !mounted) return;
-      try {
-        await native.invokeMethod('shareMeals', text);
-      } catch (_) {
-        if (mounted) msg(l.unavailable);
-      }
-    }, l.local),
-  ]);
+  /// Moment-aware card (§5.2) + direct 5-Minutes & Day Mode entry + Bedtime card at night.
+  Widget adaptiveMomentCard() {
+    final phase = homePhase(
+      now: now,
+      todayTimes: {for (final p in prayers) p: agenda.prayer(p, today)},
+      ramadan: d['ramadan'] == true,
+    );
+    final info = adaptiveMomentInfo(d, phase, today, paused: paused);
+    final showBedtime =
+        (phase == 'night' || phase == 'preFajr' || phase == 'evening') &&
+        !excusedOn(d, today) &&
+        d['city'] != null &&
+        d['table'] != null;
+    return ReadingPanel(
+      inset: AppSpace.md,
+      child: stack([
+        Text(
+          info.title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        Text(info.subtitle, style: textStyles.bodySmall),
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
+          children: [
+            LifeButton(
+              label: info.actionLabel,
+              kind: LifeButtonKind.secondary,
+              onPressed: () => go(info.route),
+            ),
+            LifeButton(
+              label: '5 Minutes',
+              kind: LifeButtonKind.text,
+              icon: LifeIconId.schedule,
+              onPressed: openFiveMinutesSheet,
+            ),
+            LifeButton(
+              label: 'Day mode',
+              kind: LifeButtonKind.text,
+              icon: LifeIconId.tune,
+              onPressed: () => go('/today/adapt'),
+            ),
+          ],
+        ),
+        if (showBedtime) sleepLink(),
+      ], gap: AppSpace.xs),
+    );
+  }
+
+  /// Keep personal history behind a deliberate reveal on shared phones.
+  /// Shows a calm 7-day rhythm strip — no score, no fire icon, no shame.
+  Widget weeklyReflectionCard() {
+    final log = d['prayerLog'] as Map? ?? const {};
+    final todayIso = iso(today);
+    final yesterdayIso = iso(today.subtract(const Duration(days: 1)));
+    final practice = Map<String, dynamic>.from(
+      ((d['practiceLog'] as Map?)?[todayIso] as Map?) ?? const {},
+    );
+    final missedYesterdayOnly =
+        !excusedOn(d, today) &&
+        !excusedOn(d, today.subtract(const Duration(days: 1))) &&
+        ((log[todayIso] as int?) ?? 0) == 0 &&
+        ((log[yesterdayIso] as int?) ?? 0) == 0 &&
+        log.isNotEmpty;
+    final days = [
+      for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
+    ];
+    final colors = LifeTheme.of(context).palette;
+    return _WeeklyReveal(
+      title: '${l.weekly} · ${l.checkIn}',
+      children: [
+        if (excusedOn(d, today))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Text(
+              'Excused pause active · Rhythm preserved gently on this device.',
+              style: textStyles.bodySmall,
+            ),
+          )
+        else if (missedYesterdayOnly)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Text(
+              'Never miss twice · One prayer or 1 minute today restarts your week calmly.',
+              style: textStyles.bodySmall,
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.sm),
+          child: Row(
+            children: [
+              for (final (idx, date) in days.indexed) ...[
+                if (idx > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          color: excusedOn(d, date)
+                              ? colors.secondaryContainer
+                              : ((log[iso(date)] as int? ?? 0) != 0)
+                              ? colors.primary
+                              : colors.outlineVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        DateFormat.E(
+                          lang,
+                        ).format(date).characters.take(2).toString(),
+                        style: TextStyle(
+                          fontSize: AppType.caption,
+                          fontWeight: date == today
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                          color: date == today
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (!excusedOn(d, today)) ...[
+          Wrap(
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.xs,
+            children: [
+              LifeChip(
+                label: "Qur'an",
+                selected: practice['quran'] == true,
+                onTap: () => save(
+                  (x) {
+                    final map = Map<String, dynamic>.from(
+                      (x['practiceLog'] as Map?) ?? const {},
+                    );
+                    final cur = Map<String, dynamic>.from(
+                      (map[todayIso] as Map?) ?? const {},
+                    );
+                    cur['quran'] = !(cur['quran'] == true);
+                    map[todayIso] = cur;
+                    x['practiceLog'] = map;
+                  },
+                  null,
+                  false,
+                ),
+              ),
+              LifeChip(
+                label: 'Adhkar',
+                selected: practice['dhikr'] == true,
+                onTap: () => save(
+                  (x) {
+                    final map = Map<String, dynamic>.from(
+                      (x['practiceLog'] as Map?) ?? const {},
+                    );
+                    final cur = Map<String, dynamic>.from(
+                      (map[todayIso] as Map?) ?? const {},
+                    );
+                    cur['dhikr'] = !(cur['dhikr'] == true);
+                    map[todayIso] = cur;
+                    x['practiceLog'] = map;
+                  },
+                  null,
+                  false,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.xs),
+          choices(
+            const ['On time', 'Later', 'Skip (neutral)'],
+            const [
+              'onTime',
+              'late',
+              'skip',
+            ].indexOf((practice['pace'] as String?) ?? 'onTime'),
+            (i) => save(
+              (x) {
+                final map = Map<String, dynamic>.from(
+                  (x['practiceLog'] as Map?) ?? const {},
+                );
+                final cur = Map<String, dynamic>.from(
+                  (map[todayIso] as Map?) ?? const {},
+                );
+                cur['pace'] = const ['onTime', 'late', 'skip'][i];
+                map[todayIso] = cur;
+                x['practiceLog'] = map;
+              },
+              null,
+              false,
+            ),
+          ),
+        ],
+        for (final date in days)
+          if ((log[iso(date)] ?? 0) != 0 && !excusedOn(d, date))
+            LifeRow(
+              title: Text(stamp(date)),
+              subtitle: Text(
+                [
+                  for (final (i, name) in names.take(5).indexed)
+                    if ((log[iso(date)] as int) & (1 << i) != 0) name,
+                ].join(' · '),
+              ),
+            ),
+        link(
+          l.journal,
+          LifeIconId.lock,
+          () => go('/space/journal'),
+          l.journalHint,
+        ),
+        LifeButton(
+          label: 'Hide rhythm',
+          kind: LifeButtonKind.text,
+          onPressed: () => save((x) => x['hideRhythm'] = true, null, false),
+        ),
+      ],
+    );
+  }
+
+  // An invitation never includes private check-ins.
+  Widget shareInviteCard() => link(l.invite, LifeIconId.share, () async {
+    const text = 'My Muslim Life';
+    if (!await confirm(l.invite, text) || !mounted) return;
+    try {
+      await native.invokeMethod('shareMeals', text);
+    } catch (_) {
+      if (mounted) msg(l.unavailable);
+    }
+  });
 
   /// Onboarding first win (<60s): mark a prayer now and/or set the
   /// first reminder, before any account or premium surface.
@@ -265,12 +542,72 @@ extension HabitUi on Home {
       runSpacing: AppSpace.sm,
       children: [
         for (final s in [l.starterWalk, l.starterRead, l.starterFamily])
-          ActionChip(
-            label: Text(s),
-            onPressed: () => editor(first: true, initialTitle: s),
+          LifeChip(
+            label: s,
+            onTap: () => editor(first: true, initialTitle: s),
           ),
       ],
     ),
     btn(l.add, () => editor(first: true), variant: BtnVariant.secondary),
+    if (d['city'] != null && d['table'] != null) sleepLink(),
   ];
+}
+
+class _WeeklyReveal extends StatefulWidget {
+  const _WeeklyReveal({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  State<_WeeklyReveal> createState() => _WeeklyRevealState();
+}
+
+class _WeeklyRevealState extends State<_WeeklyReveal> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LifeTheme.of(context).palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LifeRow(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: 12,
+            ),
+            leading: LifeIcon(LifeIconId.dateRange, color: colors.primary),
+            title: Text(
+              widget.title,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            trailing: LifeIcon(
+              _expanded ? LifeIconId.arrowUpward : LifeIconId.expandMore,
+              color: colors.onSurfaceVariant,
+            ),
+            onTap: () => setState(() => _expanded = !_expanded),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                0,
+                AppSpace.md,
+                AppSpace.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: widget.children,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

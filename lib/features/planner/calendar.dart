@@ -2,7 +2,7 @@ part of '../../main.dart';
 
 extension PlanCalendar on Home {
   DateTime startOfWeek(DateTime v) {
-    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+    final first = DateTime.monday;
     return v.subtract(Duration(days: (v.weekday - first) % 7));
   }
 
@@ -22,8 +22,13 @@ extension PlanCalendar on Home {
   }
 
   Widget calendarHeader() {
-    final strings = MaterialLocalizations.of(context);
-    final darkInk = Theme.of(context).colorScheme.onSurface;
+    final darkInk = LifeTheme.of(context).palette.onSurface;
+    final weekdayShort = [
+      for (var i = 0; i < 7; i++)
+        DateFormat.E(
+          lang,
+        ).format(DateTime.utc(2024, 1, 7 + i)).characters.take(2).toString(),
+    ];
     final month = calendarView == 2;
     final first = DateTime.utc(day.year, day.month);
     final start = startOfWeek(month ? first : day);
@@ -34,114 +39,104 @@ extension PlanCalendar on Home {
     Widget dateButton(DateTime date, {bool full = false}) {
       final selected = day == date;
       final list = agenda.on(date);
-      final scheme = Theme.of(context).colorScheme;
-      final bg = selected ? scheme.primary : Colors.transparent;
+      final scheme = LifeTheme.of(context).palette;
+      final bg = selected ? scheme.primary : const Color(0x00000000);
       final ink = selected ? scheme.onPrimary : darkInk;
       final label = lunar
           ? '${stamp(date)} · ${l.calendar} ≈ ${localDateLabel(date)}'
           : stamp(date);
       if (full) {
-        return Material(
-          color: selected ? tone(0) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          child: ListTile(
-            selected: selected,
-            title: Text(label),
-            onTap: () => choose(date),
-            subtitle: list.isEmpty
-                ? null
-                : Text(list.map((e) => e.task['title']).join(' · ')),
-            leading: Icon(
-              selected ? Icons.check_circle : Icons.calendar_today_outlined,
-            ),
+        return LifeRow(
+          selected: selected,
+          selectedColor: tone(0),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 6,
+          ),
+          title: Text(label),
+          onTap: () => choose(date),
+          subtitle: list.isEmpty
+              ? null
+              : Text(list.map((e) => e.task['title']).join(' · ')),
+          leading: LifeIcon(
+            selected ? LifeIconId.checkCircleFilled : LifeIconId.calendarToday,
+            color: LifeTheme.of(context).palette.primary,
           ),
         );
       }
       return Expanded(
-        child: Semantics(
-          label: list.isEmpty
+        child: LifePressable(
+          onTap: () => choose(date),
+          semanticLabel: list.isEmpty
               ? label
               : '$label · ${l.agenda} ${digits.format(list.length)}',
-          button: true,
-          selected: selected,
-          child: ExcludeSemantics(
-            child: Material(
-              color: bg,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  width: 1.3,
-                  color: date == today && !selected
-                      ? Theme.of(context).colorScheme.secondary
-                      : Colors.transparent,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => choose(date),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+          semanticSelected: selected,
+          borderRadius: BorderRadius.circular(16),
+          backgroundColor: bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              width: 1.3,
+              color: date == today && !selected
+                  ? LifeTheme.of(context).palette.secondary
+                  : const Color(0x00000000),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!month)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        weekdayShort[date.weekday % 7],
+                        style: TextStyle(color: ink, fontSize: 12),
+                      ),
+                    ),
+                  Text(
+                    digits.format(date.day),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: date.month == day.month || !month
+                          ? ink
+                          : LifeTheme.of(context).palette.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (lunar)
+                    Text(
+                      '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
+                      style: TextStyle(color: ink, fontSize: 12),
+                    ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 5,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 4,
                       children: [
-                        if (!month)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              strings.narrowWeekdays[date.weekday % 7],
-                              style: TextStyle(color: ink, fontSize: 12),
+                        for (final e in list.take(3))
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? LifeTheme.of(context).palette.secondary
+                                  : e.task['mode'] == 2
+                                  ? LifeTheme.of(context).palette.secondary
+                                  : LifeTheme.of(context).palette.primary,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                        Text(
-                          digits.format(date.day),
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: date.month == day.month || !month
-                                ? ink
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (lunar)
-                          Text(
-                            '≈${digits.format(hijri(date.add(Duration(days: agenda.dateAdjustment(date)))).$3)}',
-                            style: TextStyle(color: ink, fontSize: 12),
-                          ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: 5,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            spacing: 4,
-                            children: [
-                              for (final e in list.take(3))
-                                Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? Theme.of(
-                                            context,
-                                          ).colorScheme.secondary
-                                        : e.task['mode'] == 2
-                                        ? Theme.of(
-                                            context,
-                                          ).colorScheme.secondary
-                                        : Theme.of(context).colorScheme.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -149,48 +144,62 @@ extension PlanCalendar on Home {
       );
     }
 
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LifeTheme.of(context).palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: LifeTheme.of(context).palette.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: stack([
           Row(
             children: [
-              IconButton(
-                tooltip: strings.previousPageTooltip,
+              LifeIconButton(
+                tooltip: l.back,
                 onPressed: () => stepCalendar(-1),
-                icon: const Icon(Icons.chevron_left),
+                icon: LifeIconId.chevronLeft,
               ),
               Expanded(
-                child: TextButton(
-                  onPressed: () async {
+                child: LifePressable(
+                  onTap: () async {
                     final v = await pick(day);
                     if (v != null && mounted) choose(v);
                   },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          DateFormat.yMMMM(lang).format(day),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              DateFormat.yMMMM(lang).format(day),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: LifeTheme.of(context).palette.primary,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
+                          const SizedBox(width: 8),
+                          LifeIcon(
+                            LifeIconId.expandMore,
+                            size: 20,
+                            color: LifeTheme.of(context).palette.primary,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.expand_more, size: 20),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: strings.nextPageTooltip,
+              LifeIconButton(
+                tooltip: l.next,
                 onPressed: () => stepCalendar(1),
-                icon: const Icon(Icons.chevron_right),
+                icon: LifeIconId.chevronRight,
               ),
             ],
           ),
@@ -225,7 +234,7 @@ extension PlanCalendar on Home {
                           Expanded(
                             child: Center(
                               child: Text(
-                                strings.narrowWeekdays[(start.weekday + i) % 7],
+                                weekdayShort[(start.weekday + i) % 7],
                               ),
                             ),
                           ),
@@ -248,6 +257,7 @@ extension PlanCalendar on Home {
   }
 
   List<Widget> timeline(List<Entry> es) {
+    final conflicts = findPrayerConflicts(agenda, es, day, after: now);
     final entries = <(DateTime?, Widget)>[];
     for (final (i, p) in prayers.indexed) {
       final at = agenda.prayer(p, day);
@@ -256,48 +266,43 @@ extension PlanCalendar on Home {
           at,
           // Prayer is a quiet time marker, tasks are the cards: a flat
           // row with a small gold icon, no tinted panel chrome.
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => openTimetable(day),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.wb_twilight_rounded,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          names[i],
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
+          LifePressable(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => openTimetable(day),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    LifeIcon(
+                      LifeIconId.wbTwilight,
+                      size: 20,
+                      color: LifeTheme.of(context).palette.secondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        names[i],
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: LifeTheme.of(context).palette.onSurfaceVariant,
                         ),
                       ),
-                      Text(
-                        time(at),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                    ),
+                    Text(
+                      time(at),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, size: 20),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LifeIcon(LifeIconId.chevronRight, size: 20),
+                  ],
                 ),
               ),
             ),
@@ -316,23 +321,67 @@ extension PlanCalendar on Home {
       row([
         heading(stamp(day)),
         if (day != today)
-          TextButton(onPressed: () => choose(today), child: Text(l.today)),
+          LifeButton(
+            label: l.today,
+            kind: LifeButtonKind.text,
+            onPressed: () => choose(today),
+          ),
       ]),
       Text(
         place,
         style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: LifeTheme.of(context).palette.onSurfaceVariant,
           fontWeight: FontWeight.w600,
         ),
       ),
+      if (conflicts.isNotEmpty)
+        ReadingPanel(
+          tone: tone(1),
+          child: stack([
+            heading('Prayer conflict'),
+            for (final c in conflicts) ...[
+              Text(
+                '${c.entry.task['title']} overlaps ${c.prayerName} (${time(c.prayerAt)}).',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (c.suggestedStart != null)
+                LifeButton(
+                  label:
+                      'Move ${c.entry.task['title']} to ${time(c.suggestedStart)}',
+                  kind: LifeButtonKind.secondary,
+                  onPressed: () async {
+                    final target = c.suggestedStart!;
+                    if (!await confirm(
+                      l.save,
+                      '${c.entry.task['title']} → ${stamp(target)} · ${time(target)} (clear of ${c.prayerName})',
+                    )) {
+                      return;
+                    }
+                    await save(
+                      (x) => moveOccurrence(
+                        x,
+                        c.entry,
+                        civil(target),
+                        scheduled: target,
+                      ),
+                      c.entry.task['title'] as String?,
+                    );
+                  },
+                ),
+            ],
+          ], gap: AppSpace.xs),
+        ),
       for (final entry in entries) entry.$2,
       if (es.isEmpty)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(0),
-              child: const Icon(Icons.event_available_outlined),
+              child: LifeIcon(
+                LifeIconId.eventAvailable,
+                color: LifeTheme.of(context).palette.primary,
+              ),
             ),
           ),
           Center(

@@ -1,4 +1,4 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><solid android:color="#073950" /></shape></item>
+    <item><shape><solid android:color="#0D1731" /></shape></item>
     <item android:gravity="center" android:width="64dp" android:height="64dp" android:drawable="@drawable/brand" />
 </layer-list>

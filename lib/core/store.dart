@@ -14,6 +14,7 @@ import 'package:timezone/timezone.dart';
 
 import 'domain.dart';
 import 'habit.dart';
+import 'solar_prayer.dart';
 import '../l10n/app_localizations.dart';
 
 import 'dart:ui' show Locale, PlatformDispatcher;
@@ -238,6 +239,7 @@ class Life extends ChangeNotifier {
           data.remove('raw');
         }
       }
+      restoreSolarEstimate(data);
       final life = Life(data, db);
       if (life.tripExpired) await life.commit(returnHome);
       return life;

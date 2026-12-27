@@ -9,18 +9,33 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:timezone/data/latest_all.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:uuid/uuid.dart';
 import 'package:crypto/crypto.dart';
 
+import 'core/adhan_reliability.dart';
+import 'core/ads_guard.dart';
 import 'core/domain.dart';
+import 'core/engagement.dart';
+import 'core/entitlement.dart';
 import 'core/habit.dart';
 import 'core/horizon.dart';
+import 'core/masjid.dart';
+import 'core/phase2.dart';
+import 'core/quran_repo.dart';
+import 'core/share_cards.dart';
+import 'core/solar_prayer.dart';
+import 'core/widgets_bridge.dart';
+import 'design/theme.dart';
+import 'design/icons.dart';
+import 'design/components.dart';
 import 'core/store.dart';
 import 'core/tokens.dart';
 import 'l10n/app_localizations.dart';
@@ -29,7 +44,13 @@ part 'features/planner/adaptation.dart';
 part 'features/planner/calendar.dart';
 part 'features/prayer/tools.dart';
 part 'features/prayer/compass.dart';
+part 'features/prayer/zakat.dart';
+part 'features/quran/quran.dart';
+part 'features/quran/daily_ayah.dart';
+part 'features/quran/adhkar.dart';
+part 'features/quran/hifz.dart';
 part 'features/settings/privacy.dart';
+part 'features/settings/learning_insights.dart';
 part 'features/household/family.dart';
 part 'features/household/circles.dart';
 part 'features/space/space.dart';
@@ -37,32 +58,50 @@ part 'features/habit/habit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final splashTheme = LifeThemeData.resolve(
+    dark: true,
+    contrast: false,
+    lang: 'en',
+  );
   runApp(
-    const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: emeraldDeep,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.mosque_outlined, size: 64, color: goldOnDark),
-              SizedBox(height: AppSpace.md),
-              Text(
-                'My Muslim Life',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 26,
-                  color: cream,
+    LifeTheme(
+      data: splashTheme,
+      child: WidgetsApp(
+        color: midnight,
+        debugShowCheckedModeBanner: false,
+        pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
+            PageRouteBuilder<T>(
+              settings: settings,
+              pageBuilder: (ctx, _, _) => builder(ctx),
+            ),
+        home: const LifePage(
+          backgroundColor: midnight,
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LifeIcon(LifeIconId.mosque, size: 64, color: goldOnDark),
+                SizedBox(height: AppSpace.md),
+                Text(
+                  'My Muslim Life',
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 26,
+                    color: cream,
+                  ),
                 ),
-              ),
-              SizedBox(height: AppSpace.lg),
-              SizedBox(
-                width: 112,
-                child: LinearProgressIndicator(color: goldOnDark),
-              ),
-            ],
+                SizedBox(height: AppSpace.lg),
+                SizedBox(
+                  width: 112,
+                  child: LifeProgress(
+                    value: 0.4,
+                    color: goldOnDark,
+                    trackColor: indigoShade,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -71,6 +110,7 @@ Future<void> main() async {
   await WidgetsBinding.instance.endOfFrame;
   try {
     initializeTimeZones();
+    await initializeDateFormatting();
     final life = await Life.open();
     runApp(
       ProviderScope(
@@ -79,17 +119,34 @@ Future<void> main() async {
       ),
     );
   } catch (_) {
+    final errTheme = LifeThemeData.resolve(
+      dark: false,
+      contrast: false,
+      lang: 'en',
+    );
+    final errNotices = LifeNoticeController();
     runApp(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        theme: appTheme(dark: false, contrast: false, lang: 'en'),
-        darkTheme: appTheme(dark: true, contrast: false, lang: 'en'),
-        home: const _BootError(),
+      LifeTheme(
+        data: errTheme,
+        child: LifeNoticeScope(
+          controller: errNotices,
+          child: WidgetsApp(
+            color: errTheme.palette.primary,
+            debugShowCheckedModeBanner: false,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            pageRouteBuilder:
+                <T>(RouteSettings settings, WidgetBuilder builder) =>
+                    PageRouteBuilder<T>(
+                      settings: settings,
+                      pageBuilder: (ctx, _, _) => builder(ctx),
+                    ),
+            home: const _BootError(),
+          ),
+        ),
       ),
     );
   }
@@ -111,24 +168,21 @@ class _BootErrorState extends State<_BootError> {
 
   Future<void> erase() async {
     final l = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final ok = await showDialog<bool>(
+    final ok = await showLifeDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => LifeDialog(
         title: Text(l.erase),
         content: Text(l.privacyInfo),
         actions: [
-          TextButton(
+          LifeButton(
+            label: l.cancel,
+            kind: LifeButtonKind.text,
             onPressed: () => Navigator.pop(c, false),
-            child: Text(l.cancel),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            ),
+          LifeButton(
+            label: l.remove,
+            destructive: true,
             onPressed: () => Navigator.pop(c, true),
-            child: Text(l.remove),
           ),
         ],
       ),
@@ -142,19 +196,21 @@ class _BootErrorState extends State<_BootError> {
       await eraseLocalStore();
       await main();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           failed = true;
         });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
+    final theme = LifeTheme.of(context);
+    final scheme = theme.palette;
+    return LifePage(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -166,33 +222,35 @@ class _BootErrorState extends State<_BootError> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpace.md,
                 children: [
-                  Icon(Icons.error_outline, size: 56, color: scheme.error),
+                  LifeIcon(LifeIconId.error, size: 56, color: scheme.error),
                   Semantics(
                     header: true,
-                    child: Text(
-                      l.retry,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                    child: Text(l.retry, style: theme.text.headlineMedium),
                   ),
                   Text(l.privacyInfo),
                   Text(l.local),
                   if (failed)
                     Text(l.error, style: TextStyle(color: scheme.error)),
                   const SizedBox(height: AppSpace.sm),
-                  FilledButton(
-                    onPressed: busy ? null : main,
-                    child: Text(l.retry),
-                  ),
+                  LifeButton(label: l.retry, onPressed: busy ? null : main),
                   const SizedBox(height: AppSpace.sm),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: scheme.error,
-                      side: BorderSide(color: scheme.error),
-                      minimumSize: const Size(48, 52),
-                      shape: const StadiumBorder(),
-                    ),
+                  LifeButton(
+                    label: l.erase,
+                    kind: LifeButtonKind.secondary,
+                    destructive: true,
                     onPressed: busy ? null : erase,
-                    child: Text(l.erase),
+                  ),
+                  LifeButton(
+                    label: l.copyReport,
+                    kind: LifeButtonKind.text,
+                    onPressed: busy
+                        ? null
+                        : () => Clipboard.setData(
+                            const ClipboardData(
+                              text:
+                                  'My Muslim Life Android\nLocal storage: failed to open',
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -220,10 +278,12 @@ const languages = {
   'ur': 'اردو',
   'bn': 'বাংলা',
 };
-const paths = ['/today', '/plan/day', '/circle', '/tools'];
+const paths = ['/today', '/plan/day', '/tools/quran', '/tools'];
 const routes = [
   ...paths,
+  '/circle',
   '/settings',
+  '/settings/insights',
   '/plan/lists',
   '/plan/focus',
   '/tools/prayer',
@@ -231,6 +291,10 @@ const routes = [
   '/tools/hijri',
   '/tools/ramadan',
   '/tools/tasbih',
+  '/tools/zakat',
+  '/tools/adhkar',
+  '/tools/hifz',
+  '/tools/reliability',
   '/space',
   '/space/journal',
   '/space/quiet',
@@ -243,227 +307,10 @@ const routes = [
   '/today/edit',
   '/today/adapt',
   '/plan/review',
+  '/search',
   '/welcome',
   '/child/today',
 ];
-
-/// Builds the full theme for one (dark, contrast, language) combination.
-/// Pure and comparatively expensive (`ColorScheme.fromSeed` plus the whole
-/// [ThemeData]), so callers cache the result: a save that changes none of
-/// the three inputs must not rebuild it. Language matters because Arabic/
-/// Urdu (and Hindi/Bengali) need zero letter-spacing, taller line-heights
-/// and a larger reading-size floor than Latin; see core/tokens.dart.
-ThemeData appTheme({
-  required bool dark,
-  required bool contrast,
-  required String lang,
-}) {
-  final scheme =
-      ColorScheme.fromSeed(
-        contrastLevel: contrast ? 1 : 0,
-        seedColor: green,
-        brightness: dark ? Brightness.dark : Brightness.light,
-      ).copyWith(
-        primary: dark ? primaryOnDark : green,
-        onPrimary: dark ? darkGround : cream,
-        primaryContainer: dark ? emeraldMid : emeraldTint,
-        onPrimaryContainer: dark ? creamSoft : emeraldDeep,
-        secondary: dark ? goldOnDark : gold,
-        onSecondary: dark ? darkGround : cream,
-        secondaryContainer: dark ? goldTintDark : goldTint,
-        onSecondaryContainer: dark ? creamSoft : goldDeep,
-        surface: dark ? darkSurface : surfaceLight,
-        onSurface: dark ? creamSoft : ink,
-        onSurfaceVariant: dark ? onSurfaceVariantDark : mutedInk,
-        outlineVariant: dark ? outlineDark : outlineLight,
-        // Explicit error roles: destructive UI is this red in both themes,
-        // not a seed-derived default.
-        error: dark ? errorDark : errorLight,
-        onError: dark ? onErrorDark : onErrorLight,
-        errorContainer: dark ? errorContainerDark : errorContainerLight,
-        onErrorContainer: dark ? onErrorContainerDark : onErrorContainerLight,
-      );
-  final tracking = noTracking(lang) ? 0.0 : null;
-  TextStyle display(double size, double latinTracking) => TextStyle(
-    fontSize: size,
-    fontWeight: FontWeight.w800,
-    letterSpacing: tracking ?? latinTracking,
-    height: headingHeight(lang),
-    color: scheme.onSurface,
-  );
-  TextStyle body(double size, {Color? color, FontWeight? weight}) => TextStyle(
-    fontSize: size,
-    fontWeight: weight,
-    height: bodyHeight(lang),
-    color: color ?? scheme.onSurface,
-  );
-  return ThemeData(
-    fontFamily: 'Manrope',
-    // Manrope/Editorial have no Arabic, Urdu, Hindi or Bengali glyphs;
-    // name the system script faces so fallback metrics are deliberate.
-    fontFamilyFallback: const [
-      'Noto Nastaliq Urdu',
-      'Noto Naskh Arabic',
-      'Noto Sans Devanagari',
-      'Noto Sans Bengali',
-    ],
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: scheme.primary,
-      foregroundColor: scheme.onPrimary,
-      shape: const CircleBorder(),
-      elevation: 2,
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-        ),
-      ),
-    ),
-    textButtonTheme: const TextButtonThemeData(
-      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-    ),
-    iconButtonTheme: const IconButtonThemeData(
-      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      height: 80,
-      elevation: 0,
-      backgroundColor: scheme.surface,
-      labelTextStyle: const WidgetStatePropertyAll(
-        TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: AppType.caption,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      indicatorColor: dark ? emeraldMid : emeraldTint,
-    ),
-    colorScheme: scheme,
-    scaffoldBackgroundColor: dark ? darkGround : cream,
-    cardTheme: CardThemeData(
-      color: scheme.surface,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: dark ? emeraldMid : ink,
-      contentTextStyle: const TextStyle(
-        fontFamily: 'Manrope',
-        color: creamSoft,
-      ),
-      actionTextColor: goldOnDark,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      behavior: SnackBarBehavior.floating,
-    ),
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant),
-    // Complete scale (12/13/14/16/18/22/28/31): nothing falls through to
-    // Material defaults, and reading body never sits below the floor.
-    textTheme: TextTheme(
-      displayLarge: display(AppType.pageTitle, -.85),
-      displayMedium: display(AppType.headline, -.6),
-      displaySmall: display(AppType.heading, -.4),
-      headlineLarge: display(AppType.pageTitle, -.85),
-      headlineMedium: display(AppType.headline, -.6),
-      headlineSmall: display(AppType.heading, -.4),
-      titleLarge: display(AppType.heading, -.4),
-      titleMedium: TextStyle(
-        fontSize: AppType.body,
-        fontWeight: FontWeight.w700,
-        height: headingHeight(lang),
-        color: scheme.onSurface,
-      ),
-      titleSmall: TextStyle(
-        fontSize: AppType.bodySmall,
-        fontWeight: FontWeight.w700,
-        height: headingHeight(lang),
-        color: scheme.onSurface,
-      ),
-      bodyLarge: body(AppType.body),
-      bodyMedium: body(bodyFloor(lang)),
-      bodySmall: body(AppType.caption, color: scheme.onSurfaceVariant),
-      labelLarge: const TextStyle(
-        fontSize: AppType.bodySmall,
-        fontWeight: FontWeight.w700,
-      ),
-      labelMedium: const TextStyle(
-        fontSize: AppType.label,
-        fontWeight: FontWeight.w700,
-      ),
-      labelSmall: const TextStyle(
-        fontSize: AppType.caption,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-    listTileTheme: ListTileThemeData(
-      iconColor: scheme.primary,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-    ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: scheme.primary,
-      linearTrackColor: scheme.primaryContainer,
-      borderRadius: BorderRadius.circular(AppRadius.xs),
-    ),
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: scheme.surface,
-      showDragHandle: true,
-    ),
-    chipTheme: ChipThemeData(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.sm,
-        vertical: AppSpace.sm,
-      ),
-      shape: const StadiumBorder(),
-      selectedColor: dark ? emeraldMid : emeraldTint,
-      side: BorderSide(color: scheme.outlineVariant),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      fillColor: scheme.surface,
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      filled: true,
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: scheme.primary, width: 2),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-      ),
-    ),
-    filledButtonTheme: const FilledButtonThemeData(
-      style: ButtonStyle(
-        textStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-        ),
-        shape: WidgetStatePropertyAll(StadiumBorder()),
-        minimumSize: WidgetStatePropertyAll(Size(48, 52)),
-      ),
-    ),
-  );
-}
 
 class App extends ConsumerStatefulWidget {
   const App({super.key});
@@ -473,10 +320,10 @@ class App extends ConsumerStatefulWidget {
 
 class _App extends ConsumerState<App> {
   late final life = ref.read(provider);
-  // Cached theme: rebuilt only when dark/contrast/language actually change,
-  // not on every save (a tasbih tap must not re-run fromSeed + ThemeData).
+  final _notices = LifeNoticeController();
+  // Cached theme: rebuilt only when dark/contrast/language actually change.
   (bool, bool, String)? _themeKey;
-  ThemeData? _theme;
+  LifeThemeData? _theme;
   late final router = GoRouter(
     initialLocation: paths.first,
     refreshListenable: life,
@@ -488,6 +335,8 @@ class _App extends ConsumerState<App> {
       if (d['stage'] < 8) return path == '/welcome' ? null : '/welcome';
       if ((!routes.contains(path) &&
               !path.startsWith('/space/journal/edit/') &&
+              !path.startsWith('/tools/quran/') &&
+              !path.startsWith('/tools/adhkar/') &&
               !path.startsWith('/circle/')) ||
           path == '/welcome' ||
           path == '/child/today')
@@ -496,40 +345,85 @@ class _App extends ConsumerState<App> {
     },
     routes: [
       for (final path in routes)
-        GoRoute(path: path, builder: (c, s) => PageViewLife(path)),
+        GoRoute(
+          path: path,
+          pageBuilder: (c, s) => _lifePage(s, PageViewLife(path)),
+        ),
       GoRoute(
         path: '/space/journal/edit/:id',
-        builder: (c, s) =>
-            PageViewLife('/space/journal/edit', itemId: s.pathParameters['id']),
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/space/journal/edit', itemId: s.pathParameters['id']),
+        ),
+      ),
+      GoRoute(
+        path: '/tools/quran/:surah',
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/tools/quran/read', itemId: s.pathParameters['surah']),
+        ),
+      ),
+      GoRoute(
+        path: '/tools/adhkar/:id',
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/tools/adhkar/read', itemId: s.pathParameters['id']),
+        ),
       ),
       GoRoute(
         path: '/circle/:id/calendar',
-        builder: (c, s) =>
-            PageViewLife('/circle/calendar', circleId: s.pathParameters['id']),
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/circle/calendar', circleId: s.pathParameters['id']),
+        ),
       ),
       GoRoute(
         path: '/circle/:id/lists',
-        builder: (c, s) =>
-            PageViewLife('/circle/lists', circleId: s.pathParameters['id']),
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/circle/lists', circleId: s.pathParameters['id']),
+        ),
       ),
       GoRoute(
         path: '/circle/:id/members',
-        builder: (c, s) =>
-            PageViewLife('/circle/members', circleId: s.pathParameters['id']),
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife('/circle/members', circleId: s.pathParameters['id']),
+        ),
       ),
       GoRoute(
         path: '/circle/:id/item/:item',
-        builder: (c, s) => PageViewLife(
-          '/circle/item',
-          circleId: s.pathParameters['id'],
-          itemId: s.pathParameters['item'],
+        pageBuilder: (c, s) => _lifePage(
+          s,
+          PageViewLife(
+            '/circle/item',
+            circleId: s.pathParameters['id'],
+            itemId: s.pathParameters['item'],
+          ),
         ),
       ),
     ],
   );
+
+  static Page<void> _lifePage(GoRouterState s, Widget child) =>
+      CustomTransitionPage<void>(
+        key: s.pageKey,
+        child: child,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        transitionsBuilder: (_, _, _, c) => c,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    initializeDateFormatting();
+  }
+
   @override
   void dispose() {
     router.dispose();
+    _notices.dispose();
     super.dispose();
   }
 
@@ -547,32 +441,44 @@ class _App extends ConsumerState<App> {
     final key = (dark as bool, contrast, lang);
     if (_themeKey != key) {
       _themeKey = key;
-      _theme = appTheme(dark: key.$1, contrast: key.$2, lang: key.$3);
+      _theme = LifeThemeData.resolve(
+        dark: key.$1,
+        contrast: key.$2,
+        lang: key.$3,
+      );
     }
-    return MaterialApp.router(
-      title: 'My Muslim Life: Prayer Times',
-      debugShowCheckedModeBanner: false,
-      routerConfig: router,
-      locale: d['lang'] == null ? null : Locale(d['lang']),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      theme: _theme,
-      builder: (c, w) => MediaQuery(
-        data: MediaQuery.of(c).copyWith(
-          highContrast: MediaQuery.highContrastOf(c) || d['contrast'] == true,
-          disableAnimations:
-              MediaQuery.disableAnimationsOf(c) || d['motion'] == true,
-          textScaler: MediaQuery.textScalerOf(c).clamp(
-            minScaleFactor: math.max(
-              d['style'] == 0 ? 1.25 : 1.0,
-              [1.0, 1.25, 1.5, 2.0][d['size'] ?? 0],
+    final theme = _theme!;
+    return LifeTheme(
+      data: theme,
+      child: LifeNoticeScope(
+        controller: _notices,
+        child: WidgetsApp.router(
+          title: 'My Muslim Life: Prayer Times',
+          color: theme.palette.primary,
+          debugShowCheckedModeBanner: false,
+          routerConfig: router,
+          locale: d['lang'] == null ? null : Locale(d['lang']),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (c, w) => MediaQuery(
+            data: MediaQuery.of(c).copyWith(
+              highContrast:
+                  MediaQuery.highContrastOf(c) || d['contrast'] == true,
+              disableAnimations:
+                  MediaQuery.disableAnimationsOf(c) || d['motion'] == true,
+              textScaler: MediaQuery.textScalerOf(c).clamp(
+                minScaleFactor: math.max(
+                  d['style'] == 0 ? 1.25 : 1.0,
+                  [1.0, 1.25, 1.5, 2.0][d['size'] ?? 0],
+                ),
+              ),
             ),
+            child: PrivacyShield(enabled: d['appLock'] == true, child: w!),
           ),
         ),
-        child: PrivacyShield(enabled: d['appLock'] == true, child: w!),
       ),
     );
   }
@@ -612,19 +518,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   bool journalUnlocked = false;
   int circleFilter = 0;
   int? planCategory;
-  Timer? _journalDebounce;
-  void setJournalQuery(String _) {
-    _journalDebounce?.cancel();
-    _journalDebounce = Timer(const Duration(milliseconds: 250), () {
-      if (mounted) setState(() {});
-    });
-  }
+  void setJournalQuery(String _) => setState(() {});
 
   void unlockJournal() => setState(() => journalUnlocked = true);
   void setCircleFilter(int f) => setState(() => circleFilter = f);
   void setPlanCategory(int? c) => setState(() => planCategory = c);
   DateTime? selected;
-  int calendarView = 1;
+  int calendarView = 0;
   void switchCalendar(int i) => setState(() => calendarView = i);
   void choose(DateTime v) {
     if (v.year >= 1900 && v.year <= 2199) setState(() => selected = v);
@@ -644,12 +544,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   AppLocalizations get l => AppLocalizations.of(context)!;
   String get lang => Localizations.localeOf(context).languageCode;
-  bool get dark => Theme.of(context).brightness == Brightness.dark;
+  bool get dark => LifeTheme.of(context).dark;
+  LifePalette get colors => LifeTheme.of(context).palette;
+  LifeTextStyles get textStyles => LifeTheme.of(context).text;
   static final _stampFormats = <String, DateFormat>{};
   String stamp(DateTime dt) =>
       (_stampFormats[lang] ??= DateFormat.yMMMEd(lang)).format(dt);
   String time(DateTime? t) =>
-      t == null ? l.unavailable : TimeOfDay.fromDateTime(t).format(context);
+      t == null ? l.unavailable : formatLifeTime(context, t.hour, t.minute);
   late final ticker = Timer.periodic(const Duration(seconds: 1), (_) {
     if (mounted &&
         life.tripExpired &&
@@ -721,7 +623,6 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
         'circleFilter': circleFilter,
       };
     }
-    _journalDebounce?.cancel();
     journalSearch.dispose();
     WidgetsBinding.instance.removeObserver(this);
     ticker.cancel();
@@ -756,25 +657,73 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       }
     }
     await sync();
+    if (life.vault != null) {
+      final pending = await consumeNativePending();
+      if (pending.actions.isNotEmpty) {
+        await save((x) {
+          final a = Agenda(x);
+          for (final act in pending.actions) {
+            applyNotificationAction(x, act, agenda: a, nowUtc: life.clock());
+          }
+        });
+      }
+      await syncHomeWidget(agenda, d, life.clock());
+      if (mounted && pending.route != null) go(pending.route!);
+    }
+  }
+
+  Future<void> shareOfflineCard(OfflineShareCard card) async {
+    final text = card.toShareText();
+    final ok =
+        await dialog<bool>(
+          card.title,
+          (c, _) => stack([
+            ReadingPanel(
+              tone: tone(1),
+              child: stack([
+                if (card.cityLine.isNotEmpty)
+                  Text(card.cityLine, style: textStyles.labelMedium),
+                for (final line in card.lines) Text(line),
+                Text(card.methodSource, style: textStyles.bodySmall),
+              ]),
+            ),
+            btn('Share', () => Navigator.pop(c, true)),
+            LifeButton(
+              label: 'Copy',
+              kind: LifeButtonKind.secondary,
+              icon: LifeIconId.copy,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: text));
+                if (c.mounted) Navigator.pop(c, false);
+                if (mounted) msg(l.copied);
+              },
+            ),
+          ]),
+        ) ??
+        false;
+    if (!ok || !mounted) return;
+    try {
+      await native.invokeMethod('shareMeals', text);
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) msg(l.copied);
+    }
   }
 
   void msg(String t, [VoidCallback? undo]) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(t),
-          action: undo == null
-              ? null
-              : SnackBarAction(label: l.undo, onPressed: undo),
-        ),
-      );
+    showLifeNotice(
+      context,
+      t,
+      actionLabel: undo == null ? null : l.undo,
+      onAction: undo,
+    );
   }
 
   Future<void> sync() async {
     try {
       if (!await life.alarms() && mounted) msg(l.denied);
+      if (life.vault != null) await syncHomeWidget(agenda, d, life.clock());
     } catch (_) {
       if (mounted) msg(l.error);
     }
@@ -810,84 +759,43 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   }
 
   void go(String path) {
+    if (widget.path == path) return;
     if (paths.contains(path)) {
       context.go(path);
     } else {
+      final router = GoRouter.of(context);
+      final matches = router.routerDelegate.currentConfiguration.matches;
+      if (matches.any((m) => m.matchedLocation == path)) {
+        while (router.canPop() &&
+            router
+                    .routerDelegate
+                    .currentConfiguration
+                    .matches
+                    .last
+                    .matchedLocation !=
+                path) {
+          router.pop();
+        }
+        return;
+      }
       context.push(path);
     }
   }
 
   Color tone(int n) => (dark ? darkTones : lightTones)[n % 4];
 
-  /// Section heading. Letter-spacing is dropped for joining scripts
-  /// (Arabic/Urdu letters disconnect under negative tracking) and the
-  /// line-height grows so Nastaliq ascenders/descenders are not clipped.
-  Widget heading(String s) => Text(
-    s,
-    style: TextStyle(
-      fontWeight: FontWeight.w800,
-      letterSpacing: noTracking(lang) ? 0 : -.55,
-      fontSize: AppType.heading,
-      height: headingHeight(lang),
-    ),
-  );
+  Widget heading(String s) => Text(s, style: textStyles.headlineSmall);
 
-  /// Card surface: equal [AppSpace.lg] padding on all sides, token radius,
-  /// outline-variant border (visible in dark, where the light-theme shadow
-  /// is dropped and the border carries the separation).
-  Widget panel(List<Widget> items, [int? tint]) => Container(
-    padding: const EdgeInsets.all(AppSpace.lg),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      boxShadow: dark
-          ? null
-          : const [
-              BoxShadow(
-                color: panelShadow,
-                blurRadius: 18,
-                offset: Offset(0, 5),
-              ),
-            ],
-      color: tint == null ? Theme.of(context).colorScheme.surface : tone(tint),
-    ),
-    child: Material(type: MaterialType.transparency, child: stack(items)),
-  );
-  Widget shortcut(String title, IconData icon, String route, int n) {
-    final ink = dark ? cream : shortcutInks[n % 4];
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+  Widget panel(List<Widget> items, [int? tint]) =>
+      ReadingPanel(tone: tint == null ? null : tone(tint), child: stack(items));
+  Widget shortcut(String title, LifeIconId icon, String route, int n) =>
+      ShortcutRow(
+        title: title,
+        icon: icon,
+        tint: tone(n),
+        foreground: colors.shortcutInk(n),
         onTap: () => go(route),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.md),
-          child: stack([
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: tone(n),
-                  foregroundColor: ink,
-                  child: Icon(icon),
-                ),
-                const Spacer(),
-                Icon(Icons.arrow_outward_rounded, size: 18, color: ink),
-              ],
-            ),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: AppType.body,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ], gap: AppSpace.sm),
-        ),
-      ),
-    );
-  }
+      );
 
   Widget tiles(List<Widget> children) => LayoutBuilder(
     builder: (c, box) {
@@ -937,59 +845,32 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     VoidCallback? action, {
     BtnVariant variant = BtnVariant.primary,
     bool destructive = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final label = Text(text, textAlign: TextAlign.center);
-    return switch (variant) {
-      BtnVariant.primary => FilledButton(
-        onPressed: action,
-        style: destructive
-            ? FilledButton.styleFrom(
-                backgroundColor: scheme.error,
-                foregroundColor: scheme.onError,
-              )
-            : null,
-        child: label,
-      ),
-      BtnVariant.secondary => OutlinedButton(
-        onPressed: action,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: destructive ? scheme.error : scheme.primary,
-          side: BorderSide(color: destructive ? scheme.error : scheme.primary),
-          minimumSize: const Size(48, 52),
-          shape: const StadiumBorder(),
-        ),
-        child: label,
-      ),
-      BtnVariant.text => TextButton(
-        onPressed: action,
-        style: destructive
-            ? TextButton.styleFrom(foregroundColor: scheme.error)
-            : null,
-        child: label,
-      ),
-    };
-  }
+  }) => LifeButton(
+    label: text,
+    onPressed: action,
+    destructive: destructive,
+    kind: switch (variant) {
+      BtnVariant.primary => LifeButtonKind.primary,
+      BtnVariant.secondary => LifeButtonKind.secondary,
+      BtnVariant.text => LifeButtonKind.text,
+    },
+  );
 
   /// Shared empty state: icon, headline, optional muted line, optional
-  /// single action. Feature screens pass localized strings; chrome stays.
-  /// Example: `emptyState(icon: Icons.list_alt, title: l.empty,
-  /// actionLabel: l.add, onAction: () => editor())`.
+  /// single action.
   Widget emptyState({
-    required IconData icon,
+    required LifeIconId icon,
     required String title,
     String? message,
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    final scheme = Theme.of(context).colorScheme;
     return panel([
       Center(
-        child: CircleAvatar(
+        child: LifeAvatar(
           radius: 28,
           backgroundColor: tone(0),
-          foregroundColor: scheme.primary,
-          child: Icon(icon, size: 28),
+          child: LifeIcon(icon, size: 28, color: colors.primary),
         ),
       ),
       Text(
@@ -1000,13 +881,14 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           fontWeight: FontWeight.w800,
           letterSpacing: noTracking(lang) ? 0 : -.3,
           height: headingHeight(lang),
+          color: colors.onSurface,
         ),
       ),
       if (message != null)
         Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: scheme.onSurfaceVariant),
+          style: TextStyle(color: colors.onSurfaceVariant),
         ),
       if (actionLabel != null && onAction != null) btn(actionLabel, onAction),
     ]);
@@ -1014,67 +896,55 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
 
   Widget link(
     String label,
-    IconData icon,
+    LifeIconId icon,
     VoidCallback tap, [
     String? sub,
     bool destructive = false,
   ]) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: CircleAvatar(
-          radius: 18,
-          backgroundColor: destructive ? scheme.errorContainer : tone(0),
-          foregroundColor: destructive
-              ? scheme.onErrorContainer
-              : scheme.primary,
-          child: Icon(icon, size: 20),
-        ),
-        title: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: destructive ? scheme.error : null,
-          ),
-        ),
-        subtitle: sub == null
-            ? null
-            : Text(
-                sub,
-                style: TextStyle(
-                  fontSize: AppType.label,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-        onTap: tap,
+    return LifeRow(
+      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      leading: ArchIcon(
+        icon,
+        background: destructive ? colors.errorContainer : tone(1),
+        color: destructive ? colors.onErrorContainer : colors.secondary,
       ),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: destructive ? colors.error : colors.onSurface,
+        ),
+      ),
+      subtitle: sub == null
+          ? null
+          : Text(
+              sub,
+              style: TextStyle(
+                fontSize: AppType.label,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+      onTap: tap,
     );
   }
 
-  Widget toggle(String s, bool v, ValueChanged<bool> f) => SwitchListTile(
+  Widget toggle(String s, bool v, ValueChanged<bool> f) => LifeSwitchRow(
     contentPadding: EdgeInsets.zero,
     title: Text(s),
     value: v,
     onChanged: f,
   );
   Widget choices(List<String> names, int index, ValueChanged<int> action) =>
-      row([
-        for (final (i, s) in names.indexed)
-          ChoiceChip(
-            label: Text(s),
-            selected: i == index,
-            onSelected: (_) => action(i),
-          ),
-      ]);
+      ChoiceRow(options: names, index: index, select: action);
   Future<T?> dialog<T>(
     String title,
     Widget Function(BuildContext, StateSetter) content, {
     bool Function()? dirty,
-  }) => showDialog<T>(
+    String? closeLabel,
+  }) => showLifeDialog<T>(
     context: context,
     barrierDismissible: dirty == null,
+    barrierLabel: closeLabel ?? l.cancel,
     builder: (c) {
       var asking = false;
       Future<void> cancel() async {
@@ -1091,9 +961,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           if (!popped) cancel();
         },
         child: StatefulBuilder(
-          builder: (c, set) => AlertDialog(
-            insetPadding: const EdgeInsets.all(AppSpace.md),
-            scrollable: true,
+          builder: (c, set) => LifeDialog(
             title: Text(
               title,
               style: noTracking(lang)
@@ -1105,7 +973,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                   : const TextStyle(fontFamily: 'Editorial', fontSize: 25),
             ),
             content: SizedBox(width: 440, child: content(c, set)),
-            actions: [TextButton(onPressed: cancel, child: Text(l.cancel))],
+            actions: [
+              LifeButton(
+                label: closeLabel ?? l.cancel,
+                kind: LifeButtonKind.text,
+                onPressed: cancel,
+              ),
+            ],
           ),
         ),
       );
@@ -1182,7 +1056,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     return dialog<String>(
       label,
       (c, set) => stack([
-        TextFormField(
+        LifeField(
           initialValue: initial,
           autofocus: true,
           obscureText: secret,
@@ -1202,45 +1076,51 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   }
 
   Future<DateTime?> pick(DateTime current) async {
-    final value = await showDatePicker(
+    final value = await showLifeDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(1900),
       lastDate: DateTime(2199, 12, 31),
+      cancelLabel: l.cancel,
+      confirmLabel: l.save,
     );
     return value == null ? null : civil(value);
   }
 
   Widget bar() => row([
-    IconButton(
-      tooltip: MaterialLocalizations.of(context).previousPageTooltip,
+    LifeIconButton(
+      tooltip: l.back,
       onPressed: () => choose(day.subtract(const Duration(days: 1))),
-      icon: const Icon(Icons.chevron_left),
+      icon: LifeIconId.chevronLeft,
     ),
-    TextButton(
+    LifeButton(
+      label: stamp(day),
+      kind: LifeButtonKind.text,
       onPressed: () async {
         final date = await pick(day);
         if (date != null && mounted) setState(() => selected = date);
       },
-      child: Text(stamp(day)),
     ),
-    IconButton(
-      tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+    LifeIconButton(
+      tooltip: l.next,
       onPressed: () => choose(day.add(const Duration(days: 1))),
-      icon: const Icon(Icons.chevron_right),
+      icon: LifeIconId.chevronRight,
     ),
     if (selected != null)
-      TextButton(
+      LifeButton(
+        label: l.today,
+        kind: LifeButtonKind.text,
         onPressed: () => setState(() => selected = null),
-        child: Text(l.today),
       ),
   ]);
-  List<String> get tabs => [l.today, l.plan, l.circle, l.tools];
+  List<String> get tabs => [l.today, l.plan, "Qur'an", l.tools];
   Widget largeNavigation(int index) {
     final labels = tabs;
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surface,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.all(AppSpace.sm),
@@ -1258,34 +1138,48 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                     children: [
                       for (final i in [start, start + 1])
                         Expanded(
-                          child: Semantics(
-                            selected: i == index,
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                backgroundColor: i == index ? tone(0) : null,
-                                foregroundColor: i == index
-                                    ? colors.primary
-                                    : colors.onSurface,
-                                minimumSize: const Size(48, 52),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.md,
-                                  ),
-                                ),
+                          child: LifePressable(
+                            onTap: () => go(paths[i]),
+                            semanticSelected: i == index,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            backgroundColor: i == index ? tone(0) : null,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 52,
+                              ),
+                              child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpace.xs,
                                   vertical: 6,
                                 ),
-                              ),
-                              onPressed: () => go(paths[i]),
-                              child: Wrap(
-                                spacing: AppSpace.sm,
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Icon(icons[i], size: 22),
-                                  Text(labels[i], textAlign: TextAlign.center),
-                                ],
+                                child: Center(
+                                  child: Wrap(
+                                    spacing: AppSpace.sm,
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      LifeIcon(
+                                        icons[i],
+                                        size: 22,
+                                        color: i == index
+                                            ? colors.primary
+                                            : colors.onSurface,
+                                      ),
+                                      Text(
+                                        labels[i],
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: i == index
+                                              ? colors.primary
+                                              : colors.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -1301,10 +1195,10 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   }
 
   static const icons = [
-    Icons.wb_sunny_outlined,
-    Icons.calendar_month_outlined,
-    Icons.people_outline,
-    Icons.widgets_outlined,
+    LifeIconId.wbSunny,
+    LifeIconId.calendarMonth,
+    LifeIconId.menuBook,
+    LifeIconId.widgets,
   ];
   @override
   Widget build(BuildContext context) {
@@ -1317,15 +1211,18 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
     final child = d['kid'] != null;
     final welcome = d['stage'] < 8;
     final root = index >= 0 && !child && !welcome;
+    final cover = root && index == 0 && useDayCover;
     // Titles keyed by route, not a parallel list indexed by position:
     // inserting a route can no longer silently mislabel later screens.
     // Parameterised routes arrive here as their pseudo-paths.
     final routeTitles = <String, String>{
       '/today': l.today,
       '/plan/day': l.plan,
+      '/tools/quran': "Qur'an",
       '/circle': l.circle,
       '/tools': l.tools,
       '/settings': l.settings,
+      '/settings/insights': 'Learning',
       '/plan/lists': l.lists,
       '/plan/focus': l.focus,
       '/tools/prayer': l.prayer,
@@ -1333,6 +1230,12 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       '/tools/hijri': l.calendar,
       '/tools/ramadan': l.ramadan,
       '/tools/tasbih': l.tasbih,
+      '/tools/zakat': l.zakat,
+      '/tools/reliability': l.adhanCheck,
+      '/tools/quran/read': "Qur'an",
+      '/tools/adhkar': 'Adhkar',
+      '/tools/adhkar/read': 'Adhkar',
+      '/tools/hifz': 'Hifz',
       '/space': l.mySpace,
       '/space/journal': l.journal,
       '/space/journal/edit': l.journal,
@@ -1350,6 +1253,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       '/today/edit': l.edit,
       '/today/adapt': l.adjust,
       '/plan/review': l.review,
+      '/search': 'Search & Quick Capture',
     };
     final title = routeTitles[path];
     final items = child
@@ -1362,6 +1266,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/tools' => tools(),
             '/circle' => family(),
             '/settings' => settings(),
+            '/settings/insights' => learningInsights(),
             '/plan/lists' => lists(),
             '/plan/focus' => focus(),
             '/tools/prayer' => timetable(),
@@ -1369,6 +1274,17 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/tools/hijri' => calendar(false),
             '/tools/ramadan' => calendar(true),
             '/tools/tasbih' => tasbih(),
+            '/tools/zakat' => zakatTool(),
+            '/tools/reliability' => reliabilityCentre(),
+            '/tools/quran' => quranIndex(),
+            '/tools/quran/read' => quranReader(
+              int.tryParse(widget.itemId ?? '1') ?? 1,
+            ),
+            '/tools/adhkar' => adhkarList(),
+            '/tools/adhkar/read' => adhkarReader(
+              int.tryParse(widget.itemId ?? '27') ?? 27,
+            ),
+            '/tools/hifz' => hifzPlanner(),
             '/space' => space(),
             '/space/journal' => journalList(),
             '/space/journal/edit' => journalEditor(widget.itemId ?? 'new'),
@@ -1389,41 +1305,57 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             '/today/edit' => cards(),
             '/today/adapt' => adapt(),
             '/plan/review' => planner(review: true),
+            '/search' => globalSearch(),
             _ => <Widget>[],
           };
-    final nav = root
-        ? List.generate(
-            4,
-            (i) => NavigationDestination(
-              icon: Icon(icons[i]),
-              selectedIcon: Icon(
-                const [
-                  Icons.wb_sunny,
-                  Icons.calendar_month,
-                  Icons.people,
-                  Icons.widgets,
-                ][i],
+    final showUtilityAdStrip =
+        AdPlacementGuard.canShowBannerOrNative(
+          route: path,
+          state: d,
+          agenda: agenda,
+          nowUtc: life.clock(),
+        ) &&
+        EntitlementEngine.hasFirstWin(d);
+    final itemsWithAdSlot = showUtilityAdStrip
+        ? <Widget>[
+            ...items,
+            ReadingPanel(
+              tone: tone(1),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xs,
+                children: [
+                  Text(
+                    'Light utility banner slot · Worship stays undisturbed',
+                    style: textStyles.bodySmall,
+                  ),
+                  LifeButton(
+                    label: 'Remove ads',
+                    kind: LifeButtonKind.text,
+                    onPressed: () => go('/account/plus'),
+                  ),
+                ],
               ),
-              label: tabs[i],
             ),
-          )
+          ]
+        : items;
+    final compactDock =
+        !wide && MediaQuery.textScalerOf(context).scale(14) <= 18;
+    final create = root && (index == 0 || index == 1 && calendarView != 2)
+        ? LifeFab(tooltip: l.add, onPressed: () => editor())
         : null;
-    return Scaffold(
+    return LifePage(
       body: SafeArea(
         child: Row(
           children: [
             if (root && wide)
-              NavigationRail(
+              LifeNavigationRail(
+                labels: tabs,
+                icons: icons,
                 selectedIndex: index,
-                onDestinationSelected: (i) => go(paths[i]),
-                labelType: NavigationRailLabelType.all,
-                destinations: [
-                  for (final n in nav!)
-                    NavigationRailDestination(
-                      icon: n.icon,
-                      label: Text(n.label),
-                    ),
-                ],
+                onSelected: (i) => go(paths[i]),
               ),
             Expanded(
               child: Align(
@@ -1431,103 +1363,132 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: split ? 1100 : 780),
                   child: SingleChildScrollView(
-                    // Tab roots keep their scroll offset across tab
-                    // switches; pushed routes and onboarding start fresh.
                     key: root
                         ? PageStorageKey<String>(path)
                         : ValueKey((path, d['stage'])),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.md,
-                      AppSpace.md,
-                      AppSpace.md,
-                      AppSpace.pageBottom,
-                    ),
-                    child: _Arrival(
-                      // Page level is between-groups rhythm.
-                      child: stack([
-                        if (!child && !welcome && title != null)
-                          Row(
-                            children: [
-                              if (!root)
-                                BackButton(
-                                  onPressed: () => context.canPop()
-                                      ? Navigator.of(context).maybePop()
-                                      : context.go('/today'),
-                                ),
-                              Expanded(
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    title,
-                                    style: TextStyle(
-                                      fontSize: AppType.pageTitle,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: noTracking(lang)
-                                          ? 0
-                                          : -.85,
-                                      height: headingHeight(lang),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (root && index == 1 && calendarView == 2) ...[
-                                IconButton.filled(
-                                  tooltip: l.add,
-                                  onPressed: () => editor(),
-                                  icon: const Icon(Icons.add),
-                                  style: IconButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpace.sm),
-                              ],
-                              if (root)
-                                IconButton.filledTonal(
-                                  tooltip: l.settings,
-                                  onPressed: () => go('/settings'),
-                                  icon: const Icon(Icons.person_outline),
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: tone(0),
-                                    minimumSize: const Size(48, 48),
-                                  ),
-                                ),
-                            ],
+                    padding: cover
+                        ? const EdgeInsets.only(bottom: AppSpace.pageBottom)
+                        : (!root && !child && !welcome)
+                        ? const EdgeInsets.only(bottom: AppSpace.pageBottom)
+                        : const EdgeInsets.fromLTRB(
+                            AppSpace.md,
+                            AppSpace.md,
+                            AppSpace.md,
+                            AppSpace.pageBottom,
                           ),
-                        if (split && root)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: panel([
-                                  heading(l.weekly),
-                                  for (int i = 0; i < 7; i++)
-                                    Builder(
-                                      builder: (_) {
-                                        final v = day.add(
-                                          Duration(days: i - day.weekday + 1),
-                                        );
-                                        return link(
-                                          stamp(v),
-                                          day == v
-                                              ? Icons.check_circle
-                                              : Icons.calendar_today,
-                                          () => choose(v),
-                                          agenda
-                                              .on(v)
-                                              .map((e) => e.task['title'])
-                                              .join(' · '),
-                                        );
-                                      },
-                                    ),
-                                ]),
+                    child: _Arrival(
+                      child: cover
+                          ? stack([
+                              items.first,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpace.md,
+                                ),
+                                child: stack(
+                                  items.skip(1).toList(),
+                                  gap: AppSpace.md,
+                                ),
                               ),
-                              const SizedBox(width: AppSpace.md),
-                              Expanded(child: stack(items, gap: AppSpace.lg)),
-                            ],
-                          )
-                        else
-                          ...items,
-                      ], gap: AppSpace.lg),
+                            ], gap: 0)
+                          : (!root && !child && !welcome)
+                          ? stack([
+                              if (title != null)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                    AppSpace.xs,
+                                    AppSpace.sm,
+                                    AppSpace.md,
+                                    0,
+                                  ),
+                                  child: AlmanacHeader(
+                                    compact: true,
+                                    title: title,
+                                    leading: LifeBackButton(
+                                      tooltip: l.back,
+                                      onPressed: () => context.canPop()
+                                          ? Navigator.of(context).maybePop()
+                                          : context.go('/today'),
+                                    ),
+                                  ),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpace.md,
+                                ),
+                                child: stack(itemsWithAdSlot, gap: AppSpace.md),
+                              ),
+                            ], gap: AppSpace.md)
+                          : stack([
+                              if (!child && !welcome && title != null)
+                                AlmanacHeader(
+                                  title: title,
+                                  subtitle: root && index == 0
+                                      ? dateHeader()
+                                      : null,
+                                  actions: [
+                                    if (root &&
+                                        index == 1 &&
+                                        calendarView == 2) ...[
+                                      LifeIconButton(
+                                        tooltip: l.add,
+                                        kind: LifeIconButtonKind.filled,
+                                        onPressed: () => editor(),
+                                        icon: LifeIconId.add,
+                                      ),
+                                      const SizedBox(width: AppSpace.sm),
+                                    ],
+                                    if (root)
+                                      LifeIconButton(
+                                        tooltip: l.settings,
+                                        kind: LifeIconButtonKind.outlined,
+                                        onPressed: () => go('/settings'),
+                                        icon: LifeIconId.settings,
+                                      ),
+                                  ],
+                                ),
+                              if (split && root)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: panel([
+                                        heading(l.weekly),
+                                        for (int i = 0; i < 7; i++)
+                                          Builder(
+                                            builder: (_) {
+                                              final v = day.add(
+                                                Duration(
+                                                  days: i - day.weekday + 1,
+                                                ),
+                                              );
+                                              return link(
+                                                stamp(v),
+                                                day == v
+                                                    ? LifeIconId
+                                                          .checkCircleFilled
+                                                    : LifeIconId.calendarToday,
+                                                () => choose(v),
+                                                agenda
+                                                    .on(v)
+                                                    .map((e) => e.task['title'])
+                                                    .join(' · '),
+                                              );
+                                            },
+                                          ),
+                                      ]),
+                                    ),
+                                    const SizedBox(width: AppSpace.md),
+                                    Expanded(
+                                      child: stack(
+                                        itemsWithAdSlot,
+                                        gap: AppSpace.lg,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                ...itemsWithAdSlot,
+                            ], gap: welcome ? AppSpace.sm : AppSpace.md),
                     ),
                   ),
                 ),
@@ -1536,14 +1497,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           ],
         ),
       ),
-      floatingActionButton:
-          root && (index == 0 || index == 1 && calendarView != 2)
-          ? FloatingActionButton(
-              tooltip: l.add,
-              onPressed: () => editor(),
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: compactDock ? null : create,
       bottomNavigationBar: welcome && !child
           ? SafeArea(
               top: false,
@@ -1554,9 +1508,7 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
                 AppSpace.sm + AppSpace.xs,
               ),
               child: btn(
-                // First-win stage finishes onboarding; value comes
-                // before any account or premium surface.
-                d['stage'] >= 4 ? l.guest : l.next,
+                d['stage'] >= 4 ? l.start : l.next,
                 () => save(
                   (x) => x['stage'] = d['stage'] >= 4
                       ? 8
@@ -1565,14 +1517,13 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
               ),
             )
           : root && !wide
-          ? MediaQuery.textScalerOf(context).scale(14) > 18
+          ? !compactDock
                 ? largeNavigation(index)
-                : NavigationBar(
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.alwaysShow,
-                    selectedIndex: index,
-                    destinations: nav!,
-                    onDestinationSelected: (i) => go(paths[i]),
+                : AlmanacDock(
+                    create: create,
+                    index: index,
+                    labels: tabs,
+                    select: (i) => go(paths[i]),
                   )
           : null,
     );
@@ -1586,29 +1537,39 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           null: l.deviceLanguage,
           ...languages,
         }.entries)
-          Material(
-            color: Colors.transparent,
-            child: ListTile(
-              minTileHeight: 48,
-              selected: d['lang'] == entry.key,
-              selectedTileColor: tone(0),
-              leading: Icon(
-                d['lang'] == entry.key
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-              ),
-              title: Text(
-                entry.value,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              onTap: () => save((x) {
-                if (entry.key == null) {
-                  x.remove('lang');
-                } else {
-                  x['lang'] = entry.key;
-                }
-              }),
+          LifeRow(
+            minHeight: 48,
+            selected: d['lang'] == entry.key,
+            selectedColor: tone(0),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.sm,
+              vertical: 6,
             ),
+            trailing: d['lang'] == entry.key
+                ? LifeIcon(LifeIconId.check, color: colors.primary)
+                : null,
+            leading: entry.key == null
+                ? LifeIcon(LifeIconId.language, color: colors.primary)
+                : null,
+            title: Text(
+              entry.value,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontFamily: switch (entry.key) {
+                  'hi' => 'Noto Sans Devanagari',
+                  'bn' => 'Noto Sans Bengali',
+                  'ar' || 'ur' => 'Noto Naskh Arabic',
+                  _ => 'Manrope',
+                },
+              ),
+            ),
+            onTap: () => save((x) {
+              if (entry.key == null) {
+                x.remove('lang');
+              } else {
+                x['lang'] = entry.key;
+              }
+            }),
           ),
       ],
     ),
@@ -1639,24 +1600,26 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       d['speed'] ?? 1,
       (i) => save((x) => x['speed'] = i),
     ),
-    TextButton(
+    LifeButton(
+      label: l.reset,
+      kind: LifeButtonKind.text,
       onPressed: () async {
-        if (await confirm(l.reset, l.style))
+        if (await confirm(l.reset, l.style)) {
           await save((x) {
             x['style'] = 1;
             for (final k in ['dark', 'size', 'motion', 'contrast', 'speed']) {
               x.remove(k);
             }
           });
+        }
       },
-      child: Text(l.reset),
     ),
   ]);
 
   /// Habit-first funnel: at most four questions (language, goal /
   /// struggle, location + method, notification preference), then a
   /// first win (mark a prayer / set the first reminder). No account,
-  /// no paywall, no ads before that win. Age stays on the goal screen
+  /// no paywall or utility banners before that win. Age stays on the goal screen
   /// as the safety gate for child profiles. Legacy stages 5-7 from
   /// the old 8-stage flow land on the first-win screen.
   List<Widget> onboard() {
@@ -1666,35 +1629,17 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
       if (stage > 0)
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: BackButton(
+          child: LifeBackButton(
+            tooltip: l.back,
             onPressed: () => save((x) => x['stage'] = step - 1),
           ),
         ),
-      LinearProgressIndicator(value: (step + 1) / 5),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: Horizon(Directionality.of(context) == TextDirection.rtl),
-            child: const SizedBox(height: 136),
-          ),
-        ),
-      ),
-      Center(
-        child: Semantics(
-          header: true,
-          child: const Text(
-            'My Muslim Life',
-            style: TextStyle(
-              fontSize: AppType.headline,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -.8,
-            ),
-          ),
-        ),
-      ),
-      heading(l.welcome),
-      Text(l.local),
+      LifeProgress(value: (step + 1) / 5),
+      if (step == 0)
+        const WelcomeMasthead()
+      else
+        const AlmanacHeader(title: 'My Muslim Life'),
+      if (step == 0) Text(l.local),
       ...switch (step) {
         // Q1: language.
         0 => [language()],
@@ -1721,17 +1666,88 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
             variant: BtnVariant.secondary,
           ),
         ],
-        // Q3: location + Asr method.
+        // Q3: location + Asr method + immediate offline prayer preview.
         2 => [
           location(),
+          if (d['city'] == null)
+            ReadingPanel(
+              tone: tone(1),
+              child: Text(
+                'Skipping city hides prayer times and Adhan alerts until you pick one in Tools → Prayer times.',
+                style: textStyles.bodySmall,
+              ),
+            )
+          else if (d['table'] != null)
+            ReadingPanel(
+              tone: tone(0),
+              child: stack([
+                Text(
+                  "${d['table']['source']} · ${d['table']['version']}",
+                  style: textStyles.bodySmall,
+                ),
+                Wrap(
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.xs,
+                  children: [
+                    for (final (i, p) in prayers.indexed)
+                      Text(
+                        '${names[i]} ${time(agenda.prayer(p, today))}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                  ],
+                ),
+              ], gap: AppSpace.xs),
+            ),
           panel([
             Text(l.asr),
             choices(
               [l.standardAsr, l.hanafi],
               d['hanafi'] == true ? 1 : 0,
-              (i) => save((x) => x['hanafi'] = i == 1),
+              (i) => save((x) {
+                x['hanafi'] = i == 1;
+                if (x['raw'] == null && cities.containsKey(x['city'])) {
+                  final methodId =
+                      (x['calcMethod'] as String?) ??
+                      defaultMethodForCity(x['city'] as String?);
+                  x['calcMethod'] = methodId;
+                  x['table'] = buildEstimatedTable(
+                    city: x['city'] as String,
+                    startDay: today.subtract(const Duration(days: 1)),
+                    methodId: methodId,
+                    hanafi: i == 1,
+                  );
+                }
+              }),
             ),
-            Text(l.unreviewed),
+            Text(
+              'Just Muslim / not sure? Standard fits Shafi’i, Maliki, and Hanbali; choose Hanafi for later Asr.',
+              style: textStyles.bodySmall,
+            ),
+            if (d['city'] != null)
+              choices(
+                calculationMethods.map((m) => m.name).toList(),
+                calculationMethods.indexWhere(
+                  (m) =>
+                      m.id ==
+                      ((d['calcMethod'] as String?) ??
+                          defaultMethodForCity(d['city'] as String?)),
+                ),
+                (i) => save((x) {
+                  final id = calculationMethods[i].id;
+                  x['calcMethod'] = id;
+                  if (x['raw'] == null && cities.containsKey(x['city'])) {
+                    x['table'] = buildEstimatedTable(
+                      city: x['city'] as String,
+                      startDay: today.subtract(const Duration(days: 1)),
+                      methodId: id,
+                      hanafi: x['hanafi'] == true,
+                    );
+                  }
+                }),
+              ),
           ]),
         ],
         // Q4: notification preference (preset + channel). Permission
@@ -1740,6 +1756,15 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
           style(),
           panel([
             heading(l.alerts),
+            if (agenda.prayer('Fajr', today.add(const Duration(days: 1))) !=
+                null)
+              Text(
+                'Tomorrow’s Fajr · ${time(agenda.prayer('Fajr', today.add(const Duration(days: 1))))} — choose a gentle preset to set reminders in context.',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
             Text('≤2/${l.daily} · ≤7/${l.weekly} · ${l.local}'),
             choices(
               [l.simple, l.standard, l.expressive],
@@ -1768,115 +1793,217 @@ class Home extends ConsumerState<PageViewLife> with WidgetsBindingObserver {
   }
 
   List<Widget> settings() => [
-    Text(l.local),
-    if (d['age'] == 'adult') lockSetting(),
-    link(l.account, Icons.account_circle_outlined, () => go('/account')),
-    link(l.circle, Icons.groups_outlined, () => go('/circle')),
-    prayerGuide(),
-    link(l.prayer, Icons.mosque_outlined, () => go('/tools/prayer'), source),
-    link(
-      l.helpPrivacy,
-      Icons.help_outline,
-      () => dialog<void>(
-        l.helpPrivacy,
-        (c, _) => stack([
-          Text(l.privacyInfo),
-          heading(l.alerts),
-          Text(l.delay),
-          Text(l.exactInfo),
-          heading(l.prayer),
-          Text(source),
-          if (kDebugMode && d['age'] == 'adult') ...[
-            Text(l.shareCity),
-            Text(l.unreviewed),
-          ],
-          heading(l.calendar),
-          Text(l.estimate),
-          btn(l.diagnostics, diagnose),
-        ]),
-      ),
+    Text(l.local, style: textStyles.bodySmall),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Account & household'),
+        stack([
+          ReadingPanel(
+            child: Column(
+              children: [
+                link(l.account, LifeIconId.accountCircle, () => go('/account')),
+                const LifeDivider(height: AppSpace.md),
+                link(l.circle, LifeIconId.groups, () => go('/circle')),
+              ],
+            ),
+          ),
+          if (d['age'] == 'adult') lockSetting(),
+        ], gap: AppSpace.md),
+      ],
     ),
-    link(l.clearAlerts, Icons.notifications_off_outlined, () async {
-      if (!await confirm(l.clearAlerts, l.clearInfo)) return;
-      try {
-        await native.invokeMethod('clearAlerts');
-      } catch (_) {
-        if (mounted) msg(l.error);
-      }
-    }),
-    language(),
-    style(),
-    location(),
+    const SizedBox(height: AppSpace.xs),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Prayer & learning'),
+        ReadingPanel(
+          child: Column(
+            children: [
+              link(
+                l.prayer,
+                LifeIconId.mosque,
+                () => go('/tools/prayer'),
+                source,
+              ),
+              const LifeDivider(height: AppSpace.md),
+              link(
+                'Personalized learning',
+                LifeIconId.tune,
+                () => go('/settings/insights'),
+                'Daily reminders & privacy',
+              ),
+              if (d['age'] != 'child') ...[
+                const LifeDivider(height: AppSpace.md),
+                link(
+                  'Ad & consent preferences',
+                  LifeIconId.shield,
+                  adConsentDialog,
+                  AdPlacementGuard.consentStatus(d) ==
+                          AdConsentStatus.personalizedAllowed
+                      ? 'Standard outside worship'
+                      : 'Non-personalized outside worship',
+                ),
+              ],
+              const LifeDivider(height: AppSpace.md),
+              prayerGuide(),
+            ],
+          ),
+        ),
+      ],
+    ),
     notifications(),
     notificationPlanPanel(),
     personalizationPanel(),
-    link(l.adjust, Icons.tune, () => go('/today/adapt')),
-    link(l.edit, Icons.dashboard_customize, () => go('/today/edit')),
-    link(l.pinClock, Icons.widgets_outlined, clockSettings),
-    if (d['age'] == 'adult')
-      link(l.exportData, Icons.save_alt, () async {
-        var tasks = false, lists = false, details = false;
-        final ok = await dialog<bool>(
-          l.exportData,
-          (c, set) => stack([
-            Text(l.warning),
-            toggle(
-              l.task,
-              tasks,
-              (v) => set(() {
-                tasks = v;
-                if (!v) details = false;
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Appearance & device'),
+        stack([
+          language(),
+          style(),
+          location(),
+          ReadingPanel(
+            child: Column(
+              children: [
+                link(l.adjust, LifeIconId.tune, () => go('/today/adapt')),
+                const LifeDivider(height: AppSpace.md),
+                link(
+                  l.edit,
+                  LifeIconId.dashboardCustomize,
+                  () => go('/today/edit'),
+                ),
+                const LifeDivider(height: AppSpace.md),
+                link(l.pinClock, LifeIconId.widgets, clockSettings),
+              ],
+            ),
+          ),
+        ], gap: AppSpace.md),
+      ],
+    ),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Data & support'),
+        ReadingPanel(
+          child: Column(
+            children: [
+              link(
+                l.helpPrivacy,
+                LifeIconId.help,
+                () => dialog<void>(
+                  l.helpPrivacy,
+                  (c, _) => stack([
+                    Text(l.privacyInfo),
+                    Text(
+                      'No data sales. Prayer, Qur’an, and worship basics stay free forever without ads inside worship. No ad or cloud SDK is active in this local preview build; planned releases show light ads only outside worship unless removed via Premium or a 24h unlock.',
+                      style: textStyles.bodySmall,
+                    ),
+                    heading(l.alerts),
+                    Text(l.delay),
+                    Text(l.exactInfo),
+                    heading(l.prayer),
+                    Text(source),
+                    if (kDebugMode && d['age'] == 'adult') ...[
+                      Text(l.shareCity),
+                      Text(l.unreviewed),
+                    ],
+                    heading(l.calendar),
+                    Text(l.estimate),
+                    btn(l.diagnostics, diagnose),
+                  ]),
+                ),
+              ),
+              const LifeDivider(height: AppSpace.md),
+              link(l.clearAlerts, LifeIconId.notificationsOff, () async {
+                if (!await confirm(l.clearAlerts, l.clearInfo)) return;
+                try {
+                  await native.invokeMethod('clearAlerts');
+                } catch (_) {
+                  if (mounted) msg(l.error);
+                }
               }),
-            ),
-            if (tasks)
-              toggle(l.privateFields, details, (v) => set(() => details = v)),
-            toggle(l.lists, lists, (v) => set(() => lists = v)),
-            if (tasks || lists) btn(l.exportData, () => Navigator.pop(c, true)),
-          ]),
-        );
-        if (ok != true || !mounted) return;
-        try {
-          final revision = life.revision;
-          if (!await confirm(
-                l.exportData,
-                [
-                  if (tasks) details ? l.privateFields : l.titlesOnly,
-                  if (lists) l.lists,
-                  l.warning,
-                ].join('\n'),
-              ) ||
-              !mounted)
-            return;
-          validateRevision(revision, life.revision);
-          await native.invokeMethod(
-            'export',
-            jsonEncode(
-              exportScope(d, tasks: tasks, lists: lists, details: details),
-            ),
-          );
-        } catch (_) {
-          if (mounted) msg(l.error);
-        }
-      }),
-    const Divider(),
-    link(
-      l.erase,
-      Icons.delete_outline,
-      () async {
-        if (await confirm(l.erase)) {
-          final messenger = ScaffoldMessenger.of(context);
-          final message = l.error;
-          messenger.clearSnackBars();
-          try {
-            await life.reset();
-          } catch (_) {
-            if (messenger.mounted)
-              messenger.showSnackBar(SnackBar(content: Text(message)));
+              if (d['age'] == 'adult') ...[
+                const LifeDivider(height: AppSpace.md),
+                link(l.exportData, LifeIconId.saveAlt, () async {
+                  var tasks = false, lists = false, details = false;
+                  final ok = await dialog<bool>(
+                    l.exportData,
+                    (c, set) => stack([
+                      Text(l.warning),
+                      toggle(
+                        l.task,
+                        tasks,
+                        (v) => set(() {
+                          tasks = v;
+                          if (!v) details = false;
+                        }),
+                      ),
+                      if (tasks)
+                        toggle(
+                          l.privateFields,
+                          details,
+                          (v) => set(() => details = v),
+                        ),
+                      toggle(l.lists, lists, (v) => set(() => lists = v)),
+                      if (tasks || lists)
+                        btn(l.exportData, () => Navigator.pop(c, true)),
+                    ]),
+                  );
+                  if (ok != true || !mounted) return;
+                  try {
+                    final revision = life.revision;
+                    if (!await confirm(
+                          l.exportData,
+                          [
+                            if (tasks) details ? l.privateFields : l.titlesOnly,
+                            if (lists) l.lists,
+                            l.warning,
+                          ].join('\n'),
+                        ) ||
+                        !mounted)
+                      return;
+                    validateRevision(revision, life.revision);
+                    await native.invokeMethod(
+                      'export',
+                      jsonEncode(
+                        exportScope(
+                          d,
+                          tasks: tasks,
+                          lists: lists,
+                          details: details,
+                        ),
+                      ),
+                    );
+                  } catch (_) {
+                    if (mounted) msg(l.error);
+                  }
+                }),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: AppSpace.sm),
+    ReadingPanel(
+      child: link(
+        l.erase,
+        LifeIconId.delete,
+        () async {
+          if (await confirm(l.erase)) {
+            final message = l.error;
+            clearLifeNotices(context);
+            try {
+              await life.reset();
+            } catch (_) {
+              if (mounted) showLifeNotice(context, message);
+            }
           }
-        }
-      },
-      null,
-      true,
+        },
+        null,
+        true,
+      ),
     ),
   ];
 }

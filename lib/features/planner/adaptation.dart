@@ -1,14 +1,17 @@
 part of '../../main.dart';
 
 extension Adaptation on Home {
-  String clockLabel(int m) =>
-      TimeOfDay(hour: m ~/ 60, minute: m % 60).format(context);
+  String clockLabel(int m) => formatLifeTime(context, m ~/ 60, m % 60);
   Future<int?> minutePicker(int m) async {
-    final value = await showTimePicker(
+    final value = await showLifeTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+      initialHour: m ~/ 60,
+      initialMinute: m % 60,
+      title: l.start,
+      cancelLabel: l.cancel,
+      confirmLabel: l.save,
     );
-    return value == null ? null : value.hour * 60 + value.minute;
+    return value == null ? null : value.$1 * 60 + value.$2;
   }
 
   Future<void> dayChange(bool rest, {DateTime? reviewDate}) async {
@@ -31,7 +34,9 @@ extension Adaptation on Home {
       (c, set) => stack([
         Text(rest ? '${l.later} · ${stamp(tomorrow)}' : l.hideToday),
         if (!rest)
-          OutlinedButton(
+          LifeButton(
+            label: expiry == null ? l.until : clockLabel(expiry!),
+            kind: LifeButtonKind.secondary,
             onPressed: () async {
               final v = await minutePicker(
                 expiry ?? (now.hour * 60 + now.minute),
@@ -43,11 +48,10 @@ extension Adaptation on Home {
               }
               set(() => expiry = v);
             },
-            child: Text(expiry == null ? l.until : clockLabel(expiry!)),
           ),
         if (tasks.isEmpty) Text(l.empty),
         for (final e in tasks)
-          CheckboxListTile(
+          LifeCheckboxRow(
             value: ids.contains(e.task['id']),
             contentPadding: EdgeInsets.zero,
             title: Text(e.task['title']),
@@ -138,29 +142,21 @@ extension Adaptation on Home {
       entry == null ? l.shift : l.suggest,
       (c, set) => stack([
         Text(l.shiftHint),
-        OutlinedButton(
+        LifeButton(
+          label: '${l.start} · ${clockLabel(from)}',
+          kind: LifeButtonKind.secondary,
           onPressed: () async {
             final m = await minutePicker(from);
             if (m != null && c.mounted) set(() => from = m);
           },
-          child: Text(
-            '${l.start} · ${clockLabel(from)}',
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
         ),
-        OutlinedButton(
+        LifeButton(
+          label: '${l.finish} · ${clockLabel(until)}',
+          kind: LifeButtonKind.secondary,
           onPressed: () async {
             final m = await minutePicker(until);
             if (m != null && c.mounted) set(() => until = m);
           },
-          child: Text(
-            '${l.finish} · ${clockLabel(until)}',
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
         ),
         if (error != null)
           Semantics(
@@ -168,7 +164,7 @@ extension Adaptation on Home {
             child: Text(
               error!,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
+                color: LifeTheme.of(context).palette.error,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -298,32 +294,36 @@ extension Adaptation on Home {
       d['busy']['expires'] > now.millisecondsSinceEpoch;
   List<Widget> modes() => [
     panel([
-      link(
-        l.busy,
-        Icons.filter_list_rounded,
-        () => dayChange(false),
-        l.hideToday,
+      heading(l.discreetMode),
+      choices(
+        channelLabels,
+        d['channel'] ?? 0,
+        (v) => save((x) => x['channel'] = v),
       ),
+      const LifeDivider(),
+      link(l.busy, LifeIconId.filterList, () => dayChange(false), l.hideToday),
       if (busyToday)
-        OutlinedButton(
+        LifeButton(
+          label: l.restore,
+          kind: LifeButtonKind.secondary,
           onPressed: () => save((x) => x.remove('busy')),
-          child: Text(l.restore),
         ),
-      const Divider(),
-      link(l.rest, Icons.spa_outlined, () => dayChange(true), l.later),
-      const Divider(),
+      const LifeDivider(),
+      link(l.rest, LifeIconId.spa, () => dayChange(true), l.later),
+      const LifeDivider(),
       link(
         l.shift,
-        Icons.nightlight_outlined,
+        LifeIconId.nightlight,
         () => shiftWindow(),
         d['shift'] == null
             ? l.shiftHint
             : '${clockLabel(d['shift']['from'])} – ${clockLabel(d['shift']['to'])}',
       ),
       if (d['shift'] != null)
-        OutlinedButton(
+        LifeButton(
+          label: l.restore,
+          kind: LifeButtonKind.secondary,
           onPressed: () => save((x) => x.remove('shift')),
-          child: Text(l.restore),
         ),
     ]),
     heading(l.travel),

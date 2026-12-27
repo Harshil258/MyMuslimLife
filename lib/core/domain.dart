@@ -141,7 +141,8 @@ double bearing(double lat, double lon) {
 /// Ordinals count original dates, so deleting an occurrence never extends a series.
 int? occurrenceNumber(Data rule, DateTime d) {
   final start = date(rule['date']);
-  final int interval = rule['interval'], frequency = rule['repeat'];
+  final int interval = (rule['interval'] as int?) ?? 1,
+      frequency = (rule['repeat'] as int?) ?? 0;
   if (d.isBefore(start) || interval < 1) return null;
   final diff = d.difference(start).inDays;
   int ordinal;
@@ -185,6 +186,14 @@ class Agenda {
   // revision, so caches are exact and die with the revision.
   final _onCache = <DateTime, List<Entry>>{};
   final _prayerCache = <(String, DateTime), TZDateTime?>{};
+  Object? _cachedTable;
+  void _checkTable() {
+    if (identical(_cachedTable, data['table'])) return;
+    _cachedTable = data['table'];
+    _prayerCache.clear();
+    _onCache.clear();
+  }
+
   Location get zone {
     final name = cities[data['city']]?.$1 ?? data['zone'];
     return timeZoneDatabase.locations[name] ?? UTC;
@@ -193,17 +202,19 @@ class Agenda {
   String monthKey(DateTime d) => "${data['city']}|${iso(d).substring(0, 7)}";
   int dateAdjustment(DateTime d) =>
       data['dateRevisions']?[monthKey(d)]?['offset'] ?? data['adjust'] ?? 0;
-  TZDateTime? prayer(String name, DateTime day) =>
-      _prayerCache.putIfAbsent((name, day), () {
-        final v = data['table']?['days']?[iso(day)]?[name];
-        if (v == null) return null;
-        // Per-prayer masjid offset (-30..+30 min): calculated times can
-        // be matched to the user's local masjid, the trust fix users
-        // ask for when two nearby timetables disagree.
-        final raw = (data['prayerOffsets'] as Map?)?[name];
-        final offset = raw is int ? raw.clamp(-30, 30) : 0;
-        return wall(zone, day, v).add(Duration(minutes: offset));
-      });
+  TZDateTime? prayer(String name, DateTime day) {
+    _checkTable();
+    return _prayerCache.putIfAbsent((name, day), () {
+      final v = data['table']?['days']?[iso(day)]?[name];
+      if (v == null) return null;
+      // Per-prayer masjid offset (-30..+30 min): calculated times can
+      // be matched to the user's local masjid, the trust fix users
+      // ask for when two nearby timetables disagree.
+      final raw = (data['prayerOffsets'] as Map?)?[name];
+      final offset = raw is int ? raw.clamp(-30, 30) : 0;
+      return wall(zone, day, v).add(Duration(minutes: offset));
+    });
+  }
 
   Entry? resolve(Data task, DateTime d) {
     if (occurrenceNumber(task, d) == null ||
@@ -300,8 +311,10 @@ class Agenda {
     ]);
   }
 
-  List<Entry> on(DateTime day) =>
-      _onCache.putIfAbsent(day, () => _onUncached(day));
+  List<Entry> on(DateTime day) {
+    _checkTable();
+    return _onCache.putIfAbsent(day, () => _onUncached(day));
+  }
 
   List<Entry> _onUncached(DateTime day) {
     final result = <Entry>[];
@@ -562,35 +575,74 @@ void returnHome(Data state) {
 
 /// Widely observed Islamic days as (Hijri month, day, name). Names are
 /// proper nouns; dates use the tabular civil estimate and must always be
-/// shown with the estimate label (local moon sighting may differ ±1-2).
-/// Tradition-varying observances are deliberately excluded pending a
-/// product/scholar decision; Laylat al-Qadr is never pinpointed.
+/// Universal major Hijri calendar dates anchored to consensus dates;
+/// always shown with the estimate label unless a local sighting authority
+/// is recorded (local moon sighting may differ ±1-2). Laylat al-Qadr is
+/// never pinpointed.
 const islamicDays = <(int, int, String)>[
   (1, 1, 'Islamic New Year'),
-  (1, 10, 'Ashura'),
-  (3, 12, 'Mawlid'),
-  (7, 27, 'Isra and Miraj'),
-  (8, 15, "Shab-e-Barat"),
   (9, 1, 'Ramadan begins'),
   (10, 1, 'Eid al-Fitr'),
   (12, 9, 'Day of Arafah'),
   (12, 10, 'Eid al-Adha'),
 ];
 
-/// Next occurrences of [islamicDays] on/after [from], soonest first.
-/// [adjust] is the user's Hijri day offset (-2..+2).
+/// Opt-in dates observed differently across Sunni, Shia, and regional
+/// traditions. Disabled by default; never displays a blended sectarian label.
+const traditionIslamicDays = <(int, int, String, String)>[
+  (
+    1,
+    10,
+    '10 Muharram (Ashura)',
+    'Observance & meaning vary across traditions',
+  ),
+  (3, 12, "12 Rabi' al-Awwal", 'Commemorated as Mawlid in many regions'),
+  (7, 27, '27 Rajab', 'Al-Isra wal-Miraj in many regional calendars'),
+  (8, 15, "15 Sha'ban", 'Mid-Sha\'ban observance in regional calendars'),
+];
+
+/// Region-aware initial Hijri day offset relative to tabular computation:
+/// South Asian lunar committees often fall 1 day after Gulf tabular calendars.
+int defaultHijriOffsetForCity(String? city) {
+  if (city == null) return 0;
+  final c = city.toLowerCase();
+  const southAsia = {
+    'ahmedabad',
+    'delhi',
+    'mumbai',
+    'hyderabad',
+    'bangalore',
+    'chennai',
+    'kolkata',
+    'lucknow',
+    'karachi',
+    'lahore',
+    'islamabad',
+    'dhaka',
+  };
+  return southAsia.contains(c) ? -1 : 0;
+}
+
+/// Next occurrences of [islamicDays] (plus [traditionIslamicDays] when opted in)
+/// on/after [from], soonest first. [adjust] is the user's Hijri day offset (-2..+2).
 List<(String, DateTime, int)> upcomingIslamicDays(
   DateTime from, {
   int adjust = 0,
   int count = 5,
+  bool includeTraditionDates = false,
 }) {
   final start = civil(from);
   final found = <(String, DateTime, int)>[];
   final seen = <String>{};
+  final entries = <(int, int, String)>[
+    ...islamicDays,
+    if (includeTraditionDates)
+      for (final t in traditionIslamicDays) (t.$1, t.$2, t.$3),
+  ];
   for (var i = 0; i <= 400 && found.length < count; i++) {
     final day = start.add(Duration(days: i));
     final h = hijri(day.add(Duration(days: adjust)));
-    for (final e in islamicDays) {
+    for (final e in entries) {
       if (h.$2 == e.$1 && h.$3 == e.$2 && seen.add(e.$3)) {
         found.add((e.$3, day, i));
       }
@@ -620,4 +672,91 @@ int prayerDaysPresent(Map<String, dynamic> log, DateTime today) {
   return log.entries
       .where((e) => e.key.startsWith(prefix) && ((e.value as int?) ?? 0) != 0)
       .length;
+}
+
+const dayModeOptions = <(String, String)>[
+  ('normal', 'Normal'),
+  ('office', 'Office'),
+  ('wfh', 'WFH'),
+  ('university', 'University'),
+  ('exam', 'Exam'),
+  ('busy', 'Busy'),
+  ('rest', 'Rest'),
+  ('night', 'Night shift'),
+  ('travel', 'Travel'),
+  ('friday', 'Friday'),
+  ('ramadan', 'Ramadan'),
+  ('recovery', 'Recovery'),
+];
+
+class PrayerConflict {
+  const PrayerConflict({
+    required this.entry,
+    required this.prayerName,
+    required this.prayerAt,
+    required this.suggestedStart,
+  });
+
+  final Entry entry;
+  final String prayerName;
+  final TZDateTime prayerAt;
+  final TZDateTime? suggestedStart;
+}
+
+/// Finds fixed tasks on [day] that overlap any trusted `[prayer, prayer + 15m]`
+/// window, proposing an alternative start strictly inside a clear inter-prayer window.
+List<PrayerConflict> findPrayerConflicts(
+  Agenda agenda,
+  List<Entry> dayEntries,
+  DateTime day, {
+  DateTime? after,
+}) {
+  final prayerTimes = <(String, TZDateTime)>[
+    for (final p in prayers)
+      if (agenda.prayer(p, day) != null) (p, agenda.prayer(p, day)!),
+  ];
+  if (prayerTimes.isEmpty) return const [];
+
+  bool fitsSafely(TZDateTime candidate, int lengthMinutes) {
+    if (after != null && candidate.isBefore(after)) return false;
+    for (final (_, pAt) in prayerTimes) {
+      if (overlap(candidate, lengthMinutes, pAt, 15)) return false;
+    }
+    for (final other in dayEntries) {
+      if (!other.done &&
+          other.time != null &&
+          overlap(candidate, lengthMinutes, other.time!, other.length)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  final out = <PrayerConflict>[];
+  for (final e in dayEntries) {
+    if (e.done || e.task['mode'] != 1 || e.time == null) continue;
+    for (final (pName, pAt) in prayerTimes) {
+      if (!overlap(e.time!, e.length, pAt, 15)) continue;
+      TZDateTime? alt;
+      // Search candidate offsets after the conflicted prayer inside today.
+      for (var step = 20; step <= 720; step += 15) {
+        final cand = pAt.add(Duration(minutes: step));
+        if (civil(cand) != civil(day)) break;
+        if (fitsSafely(cand, e.length)) {
+          alt = cand;
+          break;
+        }
+      }
+      out.add(
+        PrayerConflict(
+          entry: e,
+          prayerName: pName,
+          prayerAt: pAt,
+          suggestedStart: alt,
+        ),
+      );
+      break;
+    }
+  }
+  return out;
 }

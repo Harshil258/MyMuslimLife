@@ -33,7 +33,9 @@ extension Space on Home {
           });
         }),
         if (selected >= 0)
-          OutlinedButton(
+          LifeButton(
+            label: l.remove,
+            kind: LifeButtonKind.secondary,
             onPressed: () => save((x) {
               x.remove('checkin');
               final map = Map<String, dynamic>.from(
@@ -41,7 +43,6 @@ extension Space on Home {
               )..remove(iso(today));
               x['checkins'] = map;
             }),
-            child: Text(l.remove),
           ),
         for (final entry in recent.take(7))
           if (entry.value is int &&
@@ -54,21 +55,63 @@ extension Space on Home {
                   moods[entry.value as int],
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: LifeTheme.of(context).palette.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
+        if (selected >= 0 && selected < feelingSupportOptions.length) ...[
+          const LifeDivider(),
+          Text(
+            feelingSupportOptions[selected].gentleNote,
+            style: textStyles.bodySmall,
+          ),
+          LifeButton(
+            label: feelingSupportOptions[selected].recommendedActionLabel,
+            kind: LifeButtonKind.secondary,
+            onPressed: () =>
+                go(feelingSupportOptions[selected].recommendedRoute),
+          ),
+        ],
+      ]),
+      panel([
+        heading('Gratitude & parents care'),
+        Text(gratitudePrompts[today.day % gratitudePrompts.length]),
+        Wrap(
+          spacing: AppSpace.xs,
+          runSpacing: AppSpace.xs,
+          children: [
+            for (final t in parentConnectionTemplates)
+              LifeChip(
+                label: '+ $t',
+                selected: false,
+                onTap: () => save((x) {
+                  (x['tasks'] as List).add({
+                    'id': const Uuid().v4(),
+                    'title': t,
+                    'mode': 1,
+                    'date': iso(today),
+                    'minutes': 600,
+                    'length': 15,
+                    'done': <dynamic>[],
+                    'skip': <dynamic>[],
+                    'repeat': 0,
+                    'interval': 1,
+                  });
+                }, t),
+              ),
+          ],
+        ),
       ]),
       panel([
         link(
           l.journal,
-          Icons.lock_outline,
+          LifeIconId.lock,
           () => go('/space/journal'),
           l.journalHint,
         ),
-        link(l.quietTimer, Icons.air, () => go('/space/quiet')),
-        link(l.appLock, Icons.shield_outlined, () => go('/settings')),
+        link(l.quietTimer, LifeIconId.air, () => go('/space/quiet')),
+        link(l.appLock, LifeIconId.shield, () => go('/settings')),
       ]),
     ];
   }
@@ -77,7 +120,7 @@ extension Space on Home {
     if (d['appLock'] == true && !journalUnlocked) {
       return [
         panel([
-          const Center(child: Icon(Icons.lock_outline, size: 48)),
+          const Center(child: LifeIcon(LifeIconId.lock, size: 48)),
           Center(child: heading(l.journal)),
           Text(l.journalHint, textAlign: TextAlign.center),
           btn(l.unlock, () async {
@@ -117,29 +160,27 @@ extension Space on Home {
     return [
       panel([
         if (entries.isNotEmpty)
-          TextField(
+          LifeField(
             controller: journalSearch,
-            decoration: InputDecoration(
-              labelText: l.searchJournal,
-              prefixIcon: const Icon(Icons.search),
-            ),
+            label: l.searchJournal,
+            prefixIcon: LifeIconId.search,
             onChanged: setJournalQuery,
           ),
         if (entries.isNotEmpty) btn(l.add, () => go('/space/journal/edit/new')),
         Text(
           l.journalHint,
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: LifeTheme.of(context).palette.onSurfaceVariant,
           ),
         ),
       ]),
       if (filtered.isEmpty && entries.isEmpty)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(0),
-              child: const Icon(Icons.lock_outline),
+              child: LifeIcon(LifeIconId.lock, color: colors.primary),
             ),
           ),
           Center(child: heading(l.journalEmpty)),
@@ -148,30 +189,29 @@ extension Space on Home {
       else if (filtered.isEmpty)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(1),
-              child: const Icon(Icons.search_off_outlined),
+              child: LifeIcon(LifeIconId.searchOff, color: colors.secondary),
             ),
           ),
-          Center(
-            child: heading('${l.searchJournal}: ${journalSearch.text.trim()}'),
-          ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+          Center(child: heading(l.journalEmpty)),
+          Text('${l.searchJournal} · ${journalSearch.text.trim()}'),
+          LifeButton(
+            label: l.cancel,
+            kind: LifeButtonKind.secondary,
             onPressed: () {
               journalSearch.clear();
               setJournalQuery('');
             },
-            child: Text(l.cancel),
           ),
         ])
       else
         for (final e in filtered)
           panel([
-            ListTile(
+            LifeRow(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.lock_outline),
+              leading: LifeIcon(LifeIconId.lock, color: colors.primary),
               title: Text(
                 (e['title'] as String?)?.trim().isNotEmpty == true
                     ? e['title'] as String
@@ -183,11 +223,10 @@ extension Space on Home {
                 overflow: TextOverflow.ellipsis,
               ),
               onTap: () => go('/space/journal/edit/${e['id']}'),
-              trailing: IconButton(
+              trailing: LifeIconButton(
                 tooltip: l.remove,
-                color: Theme.of(context).colorScheme.error,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.delete_outline),
+                color: colors.error,
+                icon: LifeIconId.delete,
                 onPressed: () async {
                   if (!await confirm(
                     l.remove,
@@ -323,22 +362,21 @@ class _JournalEditorState extends State<JournalEditor> {
       canPop: !saving && !dirty,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || saving) return;
-        final discard = await showDialog<bool>(
+        final discard = await showLifeDialog<bool>(
           context: context,
-          builder: (c) => AlertDialog(
+          builder: (c) => LifeDialog(
             title: Text(l.discard),
+            content: const SizedBox.shrink(),
             actions: [
-              TextButton(
+              LifeButton(
+                label: l.cancel,
+                kind: LifeButtonKind.text,
                 onPressed: () => Navigator.pop(c, false),
-                child: Text(l.cancel),
               ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(c).colorScheme.error,
-                  foregroundColor: Theme.of(c).colorScheme.onError,
-                ),
+              LifeButton(
+                label: l.discard.replaceAll(RegExp(r'[?؟]\s*$'), ''),
+                destructive: true,
                 onPressed: () => Navigator.pop(c, true),
-                child: Text(l.discard),
               ),
             ],
           ),
@@ -350,105 +388,91 @@ class _JournalEditorState extends State<JournalEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+          ReadingPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const LifeIcon(LifeIconId.lock, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(widget.dateText)),
+                    Semantics(
+                      label:
+                          '${l.entryText}: ${bodyController.text.trim().length}',
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '${bodyController.text.trim().length}',
+                          style: LifeTheme.of(context).text.bodySmall.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                LifeField(
+                  controller: titleController,
+                  readOnly: saving,
+                  onChanged: (_) => setState(() {}),
+                  label: l.title,
+                ),
+                const SizedBox(height: 16),
+                LifeField(
+                  controller: bodyController,
+                  readOnly: saving,
+                  onChanged: (_) => setState(() {}),
+                  minLines: 5,
+                  maxLines: 12,
+                  label: l.entryText,
+                ),
+                const SizedBox(height: 24),
+                LifeButton(
+                  label: l.save,
+                  onPressed: saving || bodyController.text.trim().isEmpty
+                      ? null
+                      : () => submit(
+                          () => widget.onSave(
+                            titleController.text.trim(),
+                            bodyController.text.trim(),
+                          ),
+                        ),
+                ),
+                if (bodyController.text.trim().isEmpty) ...[
+                  const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.lock_outline, size: 18),
+                      LifeIcon(
+                        LifeIconId.info,
+                        size: 18,
+                        color: LifeTheme.of(context).palette.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(widget.dateText)),
-                      Semantics(
-                        label:
-                            '${l.entryText}: ${bodyController.text.trim().length}',
-                        child: ExcludeSemantics(
-                          child: Text(
-                            '${bodyController.text.trim().length}',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                      Expanded(
+                        child: Text(
+                          '${l.entryText} · ${l.invalid}',
+                          style: TextStyle(
+                            color: LifeTheme.of(
+                              context,
+                            ).palette.onSurfaceVariant,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: titleController,
-                    readOnly: saving,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(labelText: l.title),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: bodyController,
-                    readOnly: saving,
-                    onChanged: (_) => setState(() {}),
-                    minLines: 5,
-                    maxLines: 12,
-                    decoration: InputDecoration(labelText: l.entryText),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: saving || bodyController.text.trim().isEmpty
-                        ? null
-                        : () => submit(
-                            () => widget.onSave(
-                              titleController.text.trim(),
-                              bodyController.text.trim(),
-                            ),
-                          ),
-                    child: Text(l.save),
-                  ),
-                  if (bodyController.text.trim().isEmpty) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${l.entryText} · ${l.invalid}',
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (widget.onDelete != null) ...[
-                    const SizedBox(height: 24),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                        side: BorderSide(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: saving ? null : () => submit(widget.onDelete!),
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(l.remove),
-                    ),
-                  ],
                 ],
-              ),
+                if (widget.onDelete != null) ...[
+                  const SizedBox(height: 24),
+                  LifeButton(
+                    label: l.remove,
+                    kind: LifeButtonKind.secondary,
+                    destructive: true,
+                    icon: LifeIconId.delete,
+                    onPressed: saving ? null : () => submit(widget.onDelete!),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -525,21 +549,16 @@ class _QuietTimerState extends State<QuietTimer> {
         widget.reducedMotion || MediaQuery.disableAnimationsOf(context);
     final circleSize = reduced ? 176.0 : (inhale ? 204.0 : 164.0);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Semantics(
-                liveRegion: true,
-                label: '$mins:$secs',
-                // Fixed 204dp footprint: the breathing circle scales
-                // inside it, so nothing below reflows each breath.
-                child: SizedBox(
-                  width: 204,
-                  height: 204,
+    return ReadingPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              if (MediaQuery.textScalerOf(context).scale(34) <= 40)
+                SizedBox.square(
+                  dimension: 204,
                   child: Center(
                     child: AnimatedContainer(
                       duration: reduced
@@ -551,83 +570,73 @@ class _QuietTimerState extends State<QuietTimer> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.primary,
+                          color: LifeTheme.of(context).palette.primary,
                           width: 2.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: ExcludeSemantics(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '$mins:$secs',
-                                textDirection: TextDirection.ltr,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                ),
-                              ),
-                              if (running)
-                                Text(
-                                  inhale ? l.breatheIn : l.breatheOut,
-                                  textAlign: TextAlign.center,
-                                )
-                              else if (remaining == 0)
-                                Text(l.empty, textAlign: TextAlign.center),
-                            ],
-                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+              Text(
+                '$mins:$secs',
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          if (running)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                inhale ? l.breatheIn : l.breatheOut,
+                textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final p in presets)
-                  ChoiceChip(
-                    label: Text(p == 1 ? l.oneMinute : '$p ${l.mins}'),
-                    selected: minutes == p,
-                    onSelected: (_) => selectMinutes(p),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: hapticCue,
-              title: Text(l.haptics),
-              onChanged: (v) => setState(() => hapticCue = v),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: toggleRun,
-                    child: Text(running ? l.pause : l.start),
-                  ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in presets)
+                LifeChip(
+                  label: p == 1 ? l.oneMinute : '$p ${l.mins}',
+                  selected: minutes == p,
+                  onTap: () => selectMinutes(p),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => selectMinutes(minutes),
-                    child: Text(l.stop),
-                  ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          LifeSwitchRow(
+            contentPadding: EdgeInsets.zero,
+            value: hapticCue,
+            title: Text(l.haptics),
+            onChanged: (v) => setState(() => hapticCue = v),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: LifeButton(
+                  label: running ? l.pause : l.start,
+                  onPressed: toggleRun,
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: LifeButton(
+                  label: l.stop,
+                  kind: LifeButtonKind.secondary,
+                  onPressed: () => selectMinutes(minutes),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

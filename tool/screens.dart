@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:life/design/icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life/core/store.dart';
 import 'package:life/main.dart';
@@ -55,19 +56,33 @@ void main() {
     }
 
     await capture('today');
-    await t.tap(find.byIcon(Icons.calendar_month_outlined));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.calendarMonth,
+      ),
+    );
     await capture('week');
     await t.tap(find.text('Monthly'));
     await capture('month');
     await t.tap(find.text('Show estimated Hijri dates'));
     await capture('dual_calendar');
-    await t.tap(find.byIcon(Icons.widgets_outlined));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.widgets,
+      ),
+    );
     await capture('tools');
-    await t.tap(find.byIcon(Icons.timer_outlined));
+    await t.tap(
+      find.byWidgetPredicate((w) => w is LifeIcon && w.id == LifeIconId.timer),
+    );
     await capture('focus');
     await t.pageBack();
     await t.pumpAndSettle();
-    await t.tap(find.byIcon(Icons.explore_outlined));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.explore,
+      ),
+    );
     await capture('qibla');
     await life.commit((x) => x['dark'] = true);
     await capture('night');

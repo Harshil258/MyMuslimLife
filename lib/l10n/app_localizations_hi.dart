@@ -9,6 +9,41 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get bedtimePlan => 'फ़ज्र से पहले नींद की योजना';
+
+  @override
+  String get bedtime => 'सोने का समय';
+
+  @override
+  String get sleepDuration => 'नींद के घंटे';
+
+  @override
+  String get windDown => 'आराम शुरू करें';
+
+  @override
+  String get planOnly => 'सिर्फ़ योजना है। अलार्म सेट नहीं होगा।';
+
+  @override
+  String get pastBedtime =>
+      'यह समय बीत गया है। कम अवधि चुनें या अगला दिन देखें।';
+
+  @override
+  String get noUpcoming => 'आगे के समय उपलब्ध नहीं हैं';
+
+  @override
+  String get checkTable => 'समय सारणी देखें';
+
+  @override
+  String get blockedChannel => 'रिमाइंडर ब्लॉक हैं';
+
+  @override
+  String get plannedAlerts => 'तय रिमाइंडर';
+
+  @override
+  String get testHint =>
+      'सूचना पैनल देखें। परीक्षण बाद की डिलीवरी की गारंटी नहीं देता।';
+
+  @override
   String get prayerGuide => 'नमाज़ की जानकारी';
 
   @override
@@ -108,7 +143,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restore => 'बहाल करें';
 
   @override
-  String get delay => 'अगले 7 दिनों के सामान्य अलर्ट देर से आ सकते हैं या बलपूर्वक रोकने पर बंद हो सकते हैं। फिर खोलें।';
+  String get delay =>
+      'अगले 7 दिनों के सामान्य अलर्ट देर से आ सकते हैं या बलपूर्वक रोकने पर बंद हो सकते हैं। फिर खोलें।';
 
   @override
   String get denied => 'सूचनाएँ उपलब्ध नहीं। योजना यहाँ देखें।';
@@ -324,7 +360,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get exportData => 'पढ़ने योग्य JSON निर्यात करें';
 
   @override
-  String get warning => 'फ़ाइल पाने वाला कोई भी चयनित सामग्री पढ़ सकता है। इसे निजी जगह रखें।';
+  String get warning =>
+      'फ़ाइल पाने वाला कोई भी चयनित सामग्री पढ़ सकता है। इसे निजी जगह रखें।';
 
   @override
   String get pinClock => 'निजी घड़ी विजेट लगाएँ';
@@ -357,10 +394,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get travel => 'यात्रा';
 
   @override
-  String get hideToday => 'चुने हुए लचीले काम आधी रात तक आज से छिपाएँ। वे योजना में रहेंगे।';
+  String get hideToday =>
+      'चुने हुए लचीले काम आधी रात तक आज से छिपाएँ। वे योजना में रहेंगे।';
 
   @override
-  String get shiftHint => 'इस अवधि में लचीले कामों के समय सुझाएँ। निश्चित समय नहीं बदलेंगे।';
+  String get shiftHint =>
+      'इस अवधि में लचीले कामों के समय सुझाएँ। निश्चित समय नहीं बदलेंगे।';
 
   @override
   String get window => 'पसंदीदा समय';
@@ -399,7 +438,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get agenda => 'दिनचर्या';
 
   @override
-  String get dateChange => 'दोहराए गए समय शहर के अनुसार बदलेंगे। तय कार्यक्रम का क्षण वही रहेगा। नए शहर की समय सारणी चाहिए।';
+  String get dateChange =>
+      'दोहराए गए समय शहर के अनुसार बदलेंगे। तय कार्यक्रम का क्षण वही रहेगा। नए शहर की समय सारणी चाहिए।';
 
   @override
   String get changed => 'डेलाइट सेविंग के लिए समय बदला';
@@ -411,7 +451,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get live => 'लाइव कंपास';
 
   @override
-  String get confidence => 'सटीकता कम है। धातु से दूर जाएँ और फ़ोन सपाट रखकर आठ के आकार में घुमाएँ।';
+  String get confidence =>
+      'सटीकता कम है। धातु से दूर जाएँ और फ़ोन सपाट रखकर आठ के आकार में घुमाएँ।';
 
   @override
   String get trueNorth => 'चुने हुए शहर से अनुमानित सही उत्तर। फ़ोन सपाट रखें।';
@@ -420,7 +461,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get nearby => 'एक बार पास का शहर खोजें';
 
   @override
-  String get nearbyInfo => 'शहर सुझाने के लिए एक बार अनुमानित स्थान लें। निर्देशांक डिवाइस पर रहते हैं और सहेजे नहीं जाते।';
+  String get nearbyInfo =>
+      'शहर सुझाने के लिए एक बार अनुमानित स्थान लें। निर्देशांक डिवाइस पर रहते हैं और सहेजे नहीं जाते।';
 
   @override
   String get noCity => 'पास का शहर नहीं मिला। स्वयं चुनें।';
@@ -432,7 +474,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get appLock => 'डिवाइस लॉक इस्तेमाल करें';
 
   @override
-  String get lockHint => 'डिवाइस लॉक जानने वाला ऐप खोल सकता है। पहुँच बनाए रखने के लिए स्क्रीन लॉक रखें।';
+  String get lockHint =>
+      'डिवाइस लॉक जानने वाला ऐप खोल सकता है। पहुँच बनाए रखने के लिए स्क्रीन लॉक रखें।';
 
   @override
   String get silent => 'मौन';
@@ -495,10 +538,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get onlineTimes => 'ऑनलाइन समय देखें';
 
   @override
-  String get shareCity => 'AlAdhan को शहर के केंद्र के निर्देशांक, तारीख, अस्र का विकल्प और आपका IP पता मिलेगा। GPS या योजना का डेटा नहीं भेजा जाएगा।';
+  String get shareCity =>
+      'AlAdhan को शहर के केंद्र के निर्देशांक, तारीख, अस्र का विकल्प और आपका IP पता मिलेगा। GPS या योजना का डेटा नहीं भेजा जाएगा।';
 
   @override
-  String get unreviewed => 'अनुमानित समय की समीक्षा नहीं हुई है। स्थानीय मस्जिद से पुष्टि करें। इनसे रिमाइंडर नहीं लगेंगे।';
+  String get unreviewed =>
+      'अनुमानित समय की समीक्षा नहीं हुई है। स्थानीय मस्जिद से पुष्टि करें। इनसे रिमाइंडर नहीं लगेंगे।';
 
   @override
   String get standardAsr => 'मानक';
@@ -507,7 +552,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hanafi => 'हनफ़ी';
 
   @override
-  String get lookupError => 'ऑनलाइन जवाब सत्यापित नहीं हुआ। कनेक्शन जाँचकर फिर कोशिश करें।';
+  String get lookupError =>
+      'ऑनलाइन जवाब सत्यापित नहीं हुआ। कनेक्शन जाँचकर फिर कोशिश करें।';
 
   @override
   String get pinTools => 'आज में टूल पिन करें';
@@ -528,7 +574,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deviceLanguage => 'डिवाइस की भाषा इस्तेमाल करें';
 
   @override
-  String get scanYear => 'पहले 366 दिन और पूर्वावलोकन की तीन तिथियाँ जाँची गईं। अनिश्चित समय शामिल नहीं हैं।';
+  String get scanYear =>
+      'पहले 366 दिन और पूर्वावलोकन की तीन तिथियाँ जाँची गईं। अनिश्चित समय शामिल नहीं हैं।';
 
   @override
   String get clockOnly => 'केवल घड़ी';
@@ -537,7 +584,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get clockDate => 'घड़ी और तारीख';
 
   @override
-  String get privateClock => 'डिवाइस का समय दिखेगा। होम स्क्रीन पर शहर, गतिविधियाँ या नमाज़ का विवरण नहीं दिखेगा।';
+  String get privateClock =>
+      'डिवाइस का समय दिखेगा। होम स्क्रीन पर शहर, गतिविधियाँ या नमाज़ का विवरण नहीं दिखेगा।';
 
   @override
   String get moreConflicts => 'और टकराव';
@@ -552,7 +600,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get shareMeals => 'भोजन का समय साझा करें';
 
   @override
-  String get newMeals => 'केवल नई भोजन गतिविधियों के लिए। सत्यापित स्रोत के बिना समय तय नहीं होगा।';
+  String get newMeals =>
+      'केवल नई भोजन गतिविधियों के लिए। सत्यापित स्रोत के बिना समय तय नहीं होगा।';
 
   @override
   String get completeTask => 'पूरा हुआ';
@@ -567,7 +616,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get precise => 'समय-संवेदनशील अलर्ट';
 
   @override
-  String get exactInfo => 'रिमाइंडर, नमाज़ और फ़ोकस टाइमर के लिए Android अलार्म की अनुमति दें। सामान्य कार्यों का समय अनुमानित रहेगा। अनुमति न देने पर सूचना देर से आ सकती है।';
+  String get exactInfo =>
+      'रिमाइंडर, नमाज़ और फ़ोकस टाइमर के लिए Android अलार्म की अनुमति दें। सामान्य कार्यों का समय अनुमानित रहेगा। अनुमति न देने पर सूचना देर से आ सकती है।';
 
   @override
   String get alarmAccess => 'Android अलार्म अनुमति';
@@ -585,7 +635,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get revisionDate => 'प्रकाशन की तारीख';
 
   @override
-  String get privateDates => 'इस शहर और ग्रेगोरियन महीने के लिए निजी बदलाव। तारीखें अनुमानित हैं। नमाज़ और भोजन का समय नहीं बदलेगा।';
+  String get privateDates =>
+      'इस शहर और ग्रेगोरियन महीने के लिए निजी बदलाव। तारीखें अनुमानित हैं। नमाज़ और भोजन का समय नहीं बदलेगा।';
 
   @override
   String get showHijri => 'अनुमानित हिजरी तारीखें दिखाएँ';
@@ -606,7 +657,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get helpPrivacy => 'सहायता और गोपनीयता';
 
   @override
-  String get privacyInfo => 'योजना और परिवार की प्रोफ़ाइल इस डिवाइस पर एन्क्रिप्टेड हैं। रीसेट स्थानीय डेटा मिटाता है। निर्यात की गई फ़ाइलें बनी रहती हैं। बच्चे ऑनलाइन खोज या निर्यात नहीं कर सकते।';
+  String get privacyInfo =>
+      'योजना और परिवार की प्रोफ़ाइल इस डिवाइस पर एन्क्रिप्टेड हैं। रीसेट स्थानीय डेटा मिटाता है। निर्यात की गई फ़ाइलें बनी रहती हैं। बच्चे ऑनलाइन खोज या निर्यात नहीं कर सकते।';
 
   @override
   String get trip => 'अस्थायी यात्रा';
@@ -615,7 +667,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get backHome => 'घर लौटें';
 
   @override
-  String get tripHint => 'गंतव्य और अभी से अवधि चुनें। यात्रा के बाद रिमाइंडर घर के समय पर लौटेंगे। समय क्षेत्र बदलने पर एक दिन में दो बार या कोई रिमाइंडर नहीं आ सकता।';
+  String get tripHint =>
+      'गंतव्य और अभी से अवधि चुनें। यात्रा के बाद रिमाइंडर घर के समय पर लौटेंगे। समय क्षेत्र बदलने पर एक दिन में दो बार या कोई रिमाइंडर नहीं आ सकता।';
 
   @override
   String get tasbih => 'तस्बीह काउंटर';
@@ -660,7 +713,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get journalEmpty => 'अभी कोई प्रविष्टि नहीं';
 
   @override
-  String get journalHint => 'इस डिवाइस पर निजी रूप से लिखें। प्रविष्टियां एन्क्रिप्टेड हैं और निर्यात से बाहर हैं।';
+  String get journalHint =>
+      'इस डिवाइस पर निजी रूप से लिखें। प्रविष्टियां एन्क्रिप्टेड हैं और निर्यात से बाहर हैं।';
 
   @override
   String get quietTimer => 'शांत टाइमर';
@@ -733,4 +787,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get all => 'सभी';
+
+  @override
+  String get back => 'पीछे';
+
+  @override
+  String get zakat => 'ज़कात कैलकुलेटर';
+
+  @override
+  String get zakatNote =>
+      'केवल स्थानीय अनुमान। अपना निसाब स्वयं दर्ज करें और योग्य विद्वान से नियम सत्यापित करें। कोई भुगतान नहीं लिया जाता।';
+
+  @override
+  String get zakatCash => 'नकद और बैंक शेष';
+
+  @override
+  String get zakatGold => 'सोने का मूल्य';
+
+  @override
+  String get zakatSilver => 'चांदी का मूल्य';
+
+  @override
+  String get zakatInvestments => 'निवेश और व्यापार';
+
+  @override
+  String get zakatDebts => 'तत्काल देनदारियां';
+
+  @override
+  String get zakatNisab => 'निसाब सीमा';
+
+  @override
+  String get zakatNet => 'शुद्ध पात्र कुल';
+
+  @override
+  String get zakatDue => 'अनुमानित ज़कात (2.5%)';
+
+  @override
+  String get zakatBelowNisab => 'निसाब सीमा से कम';
+
+  @override
+  String get discreetMode => 'साइलेंट मोड';
+
+  @override
+  String get adhanCheck => 'अज़ान अलर्ट जांच';
+
+  @override
+  String get nowWindow => 'अभी';
 }

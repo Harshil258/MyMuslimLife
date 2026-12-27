@@ -432,3 +432,130 @@ String homeLeadCard(Data data, String phase) {
     _ => 'prayer',
   };
 }
+
+/// Computes bedtime-from-Fajr using elapsed UTC durations so spring/fall DST
+/// transitions and midnight crossovers never shift sleep duration.
+({DateTime wakeGoal, DateTime bedtime, DateTime windDown})
+computeBedtimeFromFajr({
+  required DateTime fajr,
+  required int sleepHours,
+  int wakeBeforeFajrMinutes = 0,
+  bool weekendExtraHour = false,
+  int windDownMinutes = 30,
+}) {
+  final clampedHours = (sleepHours + (weekendExtraHour ? 1 : 0)).clamp(1, 14);
+  final wake = fajr.subtract(
+    Duration(minutes: wakeBeforeFajrMinutes.clamp(0, 120)),
+  );
+  final bed = wake.subtract(Duration(hours: clampedHours));
+  final wind = bed.subtract(Duration(minutes: windDownMinutes.clamp(5, 90)));
+  return (wakeGoal: wake, bedtime: bed, windDown: wind);
+}
+
+int planMinutesFromFajr({
+  required DateTime fajr,
+  required int sleepHours,
+  int wakeBefore = 0,
+  bool weekendExtra = false,
+}) {
+  final plan = computeBedtimeFromFajr(
+    fajr: fajr,
+    sleepHours: sleepHours,
+    wakeBeforeFajrMinutes: wakeBefore,
+    weekendExtraHour: weekendExtra,
+  );
+  return plan.bedtime.hour * 60 + plan.bedtime.minute;
+}
+
+/// Returns true when the user has prior logged history that is >7 days stale
+/// (without displaying any missed-day counts or red guilt copy).
+bool shouldShowStartAgain(Data data, DateTime today) {
+  final todayCivil = civil(today);
+  final todayIso = iso(todayCivil);
+  if (excusedOn(data, todayCivil)) return false;
+  if (data['startAgainDismissedAt'] == todayIso) return false;
+
+  DateTime? latest;
+  final log = data['prayerLog'] as Map?;
+  if (log != null) {
+    for (final entry in log.entries) {
+      if ((entry.value as int? ?? 0) == 0) continue;
+      final parsed = DateTime.tryParse('${entry.key}T00:00:00Z');
+      if (parsed != null && (latest == null || parsed.isAfter(latest))) {
+        latest = parsed;
+      }
+    }
+  }
+  final activeRaw = data['lastActiveDay'] as String?;
+  if (activeRaw != null) {
+    final parsed = DateTime.tryParse('${activeRaw}T00:00:00Z');
+    if (parsed != null && (latest == null || parsed.isAfter(latest))) {
+      latest = parsed;
+    }
+  }
+  if (latest == null) return false;
+  return todayCivil.difference(latest).inDays > 7;
+}
+
+/// Adaptive moment summary for Today (§5.2) across dawn/morning/midday/
+/// evening-night/Friday/Ramadan/Excused states.
+({String title, String subtitle, String actionLabel, String route})
+adaptiveMomentInfo(
+  Data data,
+  String phase,
+  DateTime today, {
+  bool paused = false,
+}) {
+  if (excusedOn(data, today) || paused) {
+    return (
+      title: 'Rest & essentials',
+      subtitle:
+          'Only dhikr, dua, and quiet study today — no productivity pressure.',
+      actionLabel: 'Adhkar & Duas',
+      route: '/tools/adhkar',
+    );
+  }
+  return switch (phase) {
+    'ramadan' => (
+      title: 'Ramadan rhythm',
+      subtitle:
+          'Track sehri, iftar, and flexible Qur’an reading without catching-up guilt.',
+      actionLabel: 'Ramadan companion',
+      route: '/tools/ramadan',
+    ),
+    'friday' => (
+      title: 'Jumu’ah & Surah Al-Kahf',
+      subtitle:
+          'Check your masjid Jumu’ah leave-by time and read Al-Kahf offline.',
+      actionLabel: 'Surah Al-Kahf',
+      route: '/tools/quran/18',
+    ),
+    'preFajr' => (
+      title: 'Dawn before Fajr',
+      subtitle:
+          'Quiet window for Fajr prep, dua, or checking remaining sleep before dawn.',
+      actionLabel: 'Prayer times',
+      route: '/tools/prayer',
+    ),
+    'morning' => (
+      title: 'Morning anchor',
+      subtitle:
+          'Start gently with 3-minute morning adhkar and your top two steps.',
+      actionLabel: 'Morning Adhkar',
+      route: '/tools/adhkar/27',
+    ),
+    'evening' || 'night' => (
+      title: 'Evening & night wind-down',
+      subtitle:
+          'Finish evening essentials, unwind gently, and plan sleep before tomorrow’s Fajr.',
+      actionLabel: 'Evening Adhkar',
+      route: '/tools/adhkar/28',
+    ),
+    _ => (
+      title: 'Midday pause',
+      subtitle: 'Take a calm Dhuhr or Asr break between focus blocks.',
+      actionLabel: 'Focus timer',
+      route: '/plan/focus',
+    ),
+  };
+}

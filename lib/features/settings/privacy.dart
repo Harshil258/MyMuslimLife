@@ -56,6 +56,41 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
       });
   }
 
+  Future<void> _eraseLockedStore() async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showLifeDialog<bool>(
+      context: context,
+      builder: (c) => LifeDialog(
+        title: Text(l.erase),
+        content: Text(l.privacyInfo),
+        actions: [
+          LifeButton(
+            label: l.cancel,
+            kind: LifeButtonKind.text,
+            onPressed: () => Navigator.pop(c, false),
+          ),
+          LifeButton(
+            label: l.remove,
+            destructive: true,
+            onPressed: () => Navigator.pop(c, true),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => asking = true);
+    try {
+      await eraseLocalStore();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        asking = false;
+        failed = false;
+        locked = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -70,8 +105,8 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
           ),
         ),
         if (locked)
-          Material(
-            color: Theme.of(context).scaffoldBackgroundColor,
+          ColoredBox(
+            color: LifeTheme.of(context).palette.ground,
             child: SafeArea(
               child: Center(
                 child: SingleChildScrollView(
@@ -80,10 +115,10 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 16,
                     children: [
-                      Icon(
-                        Icons.lock_outline_rounded,
+                      LifeIcon(
+                        LifeIconId.lock,
                         size: 48,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: LifeTheme.of(context).palette.primary,
                       ),
                       const Text(
                         'My Muslim Life',
@@ -97,16 +132,16 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.error_outline,
-                              color: Theme.of(context).colorScheme.error,
+                            LifeIcon(
+                              LifeIconId.error,
+                              color: LifeTheme.of(context).palette.error,
                             ),
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
                                 l.unavailable,
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
+                                  color: LifeTheme.of(context).palette.error,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -115,13 +150,17 @@ class _ShieldState extends State<PrivacyShield> with WidgetsBindingObserver {
                         ),
                         Text(l.lockHint, textAlign: TextAlign.center),
                       ],
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(160, 48),
-                        ),
+                      LifeButton(
+                        label: l.unlock,
                         onPressed: asking ? null : unlock,
-                        child: Text(l.unlock),
                       ),
+                      if (failed)
+                        LifeButton(
+                          label: l.erase,
+                          kind: LifeButtonKind.text,
+                          destructive: true,
+                          onPressed: asking ? null : _eraseLockedStore,
+                        ),
                     ],
                   ),
                 ),
@@ -139,9 +178,9 @@ extension Preferences on Home {
     Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.shield_outlined,
-          color: Theme.of(context).colorScheme.primary,
+        LifeIcon(
+          LifeIconId.shield,
+          color: LifeTheme.of(context).palette.primary,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -156,7 +195,7 @@ extension Preferences on Home {
       l.local,
       style: TextStyle(
         fontWeight: FontWeight.w800,
-        color: Theme.of(context).colorScheme.primary,
+        color: LifeTheme.of(context).palette.primary,
       ),
     ),
     toggle(l.appLock, d['appLock'] == true, (v) async {
@@ -199,7 +238,7 @@ extension Preferences on Home {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(colors: [green, darkGround]),
+              gradient: const LinearGradient(colors: [indigoInk, darkGround]),
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -228,9 +267,10 @@ extension Preferences on Home {
           ),
           Text(l.privateClock),
           btn(l.pinClock, () => Navigator.pop(c, true)),
-          OutlinedButton(
+          LifeButton(
+            label: l.save,
+            kind: LifeButtonKind.secondary,
             onPressed: () => Navigator.pop(c, false),
-            child: Text(l.save),
           ),
         ]);
       });
@@ -245,6 +285,41 @@ extension Preferences on Home {
     } catch (_) {
       if (mounted) msg(l.unavailable);
     }
+  }
+
+  Future<void> adConsentDialog() async {
+    final current = AdPlacementGuard.consentStatus(d);
+    await dialog<void>(
+      'Ad & consent preferences',
+      (c, set) => stack([
+        Text(
+          'Worship routes (Prayer, Qibla, Qur’an, Adhkar, Tasbih, Ramadan meal windows) and Child Mode never load ads.',
+          style: textStyles.bodySmall,
+        ),
+        choices(
+          const [
+            'Non-personalized only (UMP)',
+            'Allow personalized outside worship',
+          ],
+          current == AdConsentStatus.personalizedAllowed ? 1 : 0,
+          (i) async {
+            final next = i == 1
+                ? AdConsentStatus.personalizedAllowed.name
+                : AdConsentStatus.nonPersonalizedOnly.name;
+            await save((x) => x['adConsent'] = next, null, false);
+            if (c.mounted) Navigator.pop(c);
+          },
+        ),
+        Text(
+          'Blocked categories: ${blockedAdMobCategories.map((e) => e.replaceAll('_', ' ')).join(', ')}.',
+          style: textStyles.bodySmall,
+        ),
+        btn('Remove all ads (Premium or 24h unlock)', () {
+          Navigator.pop(c);
+          go('/account/plus');
+        }),
+      ]),
+    );
   }
 
   Future<bool> alarmAccess() async {
@@ -277,37 +352,102 @@ extension Preferences on Home {
 
   Future<void> diagnose() async {
     try {
-      final allowed = await native.invokeMethod<bool>(
-        'diagnose',
-        d['channel'] ?? 0,
-      );
+      final planned = life.desiredChannels();
+      final int mode = d['channel'] ?? 0;
+      // Android permissions can differ per channel, including prayer overrides.
+      final modes = {mode, ...planned.values};
+      final blocked = <int>[];
+      for (final channel in modes) {
+        if (await native.invokeMethod<bool>('diagnose', channel) != true) {
+          blocked.add(channel);
+        }
+      }
+      final allowed = blocked.isEmpty;
       final access = await alarmAccess();
-      final exact = access && d['precise'] == true;
+      bool ignoringBattery = true;
+      String? manufacturer;
+      try {
+        final rawBattery = await native.invokeMethod<dynamic>('batteryStatus');
+        if (rawBattery is Map) {
+          manufacturer = rawBattery['manufacturer'] as String?;
+          ignoringBattery =
+              rawBattery['ignoringBatteryOptimizations'] as bool? ?? true;
+        }
+      } catch (_) {}
+      final oemGuide = oemBatteryGuidanceFor(manufacturer);
       if (!mounted) return;
+      final exact = access && d['precise'] == true;
+      final needsAccess =
+          !access && d['precise'] == true && d['age'] == 'adult';
+      final count = NumberFormat.decimalPattern(lang).format(planned.length);
       await dialog<void>(
         l.diagnostics,
         (c, _) => stack([
-          Text('${l.alerts} · ${allowed == true ? l.on : l.off}'),
-          Text(
-            '${l.scheduled} · ${NumberFormat.decimalPattern(lang).format(life.desiredAlarms().length)}',
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+          heading(
+            !allowed
+                ? l.blockedChannel
+                : paused
+                ? l.quiet
+                : '${l.plannedAlerts} · $count',
           ),
-          Text('${l.quiet} · ${paused ? l.on : l.off}'),
-          Text('${l.alarmAccess} · ${access ? l.on : l.off}'),
-          Text(exact ? l.precise : l.inexact),
-          if (!access && d['precise'] == true && d['age'] == 'adult')
-            OutlinedButton(
-              onPressed: requestAlarmAccess,
-              child: Text(l.alarmAccess),
+          for (final channel in modes)
+            Row(
+              children: [
+                LifeIcon(
+                  blocked.contains(channel)
+                      ? LifeIconId.notificationsOff
+                      : LifeIconId.checkCircle,
+                ),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Text(
+                    '${channelLabels[channel]} · ${blocked.contains(channel) ? l.off : l.on}',
+                  ),
+                ),
+              ],
             ),
+          if (!allowed || paused) Text('${l.plannedAlerts} · $count'),
+          if (!paused || !allowed)
+            Text('${l.quiet} · ${paused ? l.on : l.off}'),
+          Text('${l.alarmAccess} · ${access ? l.on : l.off}'),
+          Text(
+            '${oemGuide.oemLabel} · Battery unrestricted: ${ignoringBattery ? l.on : l.off}',
+          ),
+          Text(oemGuide.guidance, style: textStyles.bodySmall),
+          Text(exact ? l.precise : l.inexact),
+          if (!ignoringBattery && d['age'] == 'adult')
+            btn('Battery settings', () async {
+              Navigator.pop(c);
+              try {
+                await native.invokeMethod('batterySettings');
+              } catch (_) {
+                if (mounted) msg(l.unavailable);
+              }
+            }, variant: BtnVariant.secondary),
+          if (needsAccess)
+            btn(l.alarmAccess, () {
+              Navigator.pop(c);
+              requestAlarmAccess();
+            }, variant: allowed ? BtnVariant.primary : BtnVariant.secondary),
+          if (allowed && !paused && !needsAccess)
+            btn('${l.checkAlert} · ${channelLabels[mode]}', () {
+              Navigator.pop(c);
+              testAlert(mode);
+            }),
+          btn(l.notificationSettings, () async {
+            Navigator.pop(c);
+            try {
+              await native.invokeMethod('settings');
+            } catch (_) {
+              if (mounted) msg(l.unavailable);
+            }
+          }, variant: allowed ? BtnVariant.secondary : BtnVariant.primary),
           Text(l.delay),
           btn(l.copyReport, () async {
             try {
               final report = [
                 'My Muslim Life Android',
-                'Notifications: ${allowed == true}',
+                'Notifications: $allowed',
                 exact ? 'Mode: selective' : 'Mode: inexact',
                 'Local storage: open',
               ].join('\n');
@@ -317,17 +457,7 @@ extension Preferences on Home {
             } catch (_) {
               if (mounted) msg(l.error);
             }
-          }),
-          OutlinedButton(
-            onPressed: () async {
-              try {
-                await native.invokeMethod('settings');
-              } catch (_) {
-                if (mounted) msg(l.unavailable);
-              }
-            },
-            child: Text(l.notificationSettings),
-          ),
+          }, variant: BtnVariant.text),
         ]),
       );
     } catch (_) {
@@ -342,13 +472,11 @@ extension Preferences on Home {
     }
     if (!await permission()) return;
     try {
-      if (await native.invokeMethod<bool>('test', {
-                'mode': mode,
-                'body': life.body,
-              }) !=
-              true &&
-          mounted)
-        msg(l.denied);
+      final sent = await native.invokeMethod<bool>('test', {
+        'mode': mode,
+        'body': life.body,
+      });
+      if (mounted) msg(sent == true ? l.testHint : l.denied);
     } catch (_) {
       if (mounted) msg(l.unavailable);
     }
@@ -361,12 +489,12 @@ extension Preferences on Home {
         FutureBuilder<bool>(
           future: alarmAccess(),
           builder: (context, snapshot) {
-            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (!snapshot.hasData) return const LifeProgress(value: 0.4);
             if (snapshot.data == true)
               return Text('${l.alarmAccess} · ${l.on}');
             return link(
               l.alarmAccess,
-              Icons.alarm,
+              LifeIconId.alarm,
               requestAlarmAccess,
               l.inexact,
             );
@@ -380,30 +508,224 @@ extension Preferences on Home {
     ),
     link(
       l.quietHours,
-      Icons.bedtime_outlined,
+      LifeIconId.bedtime,
       quietHours,
       d['quiet'] == null
           ? l.off
           : '${clockLabel(d['quiet']['start'])} – ${clockLabel(d['quiet']['end'])}',
     ),
     if (d['quiet'] != null)
-      TextButton(
+      LifeButton(
+        label: l.restore,
+        kind: LifeButtonKind.text,
         onPressed: () => save((x) => x.remove('quiet')),
-        child: Text(l.restore),
       ),
     link(
       l.checkAlert,
-      Icons.notifications_active_outlined,
+      LifeIconId.notificationsActive,
       () => testAlert(d['channel'] ?? 0),
     ),
-    link(l.diagnostics, Icons.health_and_safety_outlined, diagnose),
+    link(l.diagnostics, LifeIconId.healthAndSafety, diagnose),
   ];
+
+  Future<Map<String, dynamic>> _readReliabilityState() async {
+    final planned = life.desiredChannels();
+    final int mode = d['channel'] ?? 0;
+    bool notifOk = false;
+    try {
+      notifOk = await native.invokeMethod<bool>('diagnose', mode) == true;
+    } catch (_) {}
+    final exactOk = await alarmAccess();
+    bool batteryOk = true;
+    String? manufacturer;
+    int deliveredCount = 0;
+    int? lastDeliveredMs;
+    try {
+      final raw = await native.invokeMethod<dynamic>('batteryStatus');
+      if (raw is Map) {
+        manufacturer = raw['manufacturer'] as String?;
+        batteryOk = raw['ignoringBatteryOptimizations'] as bool? ?? true;
+        deliveredCount = (raw['deliveredCount'] as int?) ?? 0;
+        lastDeliveredMs = raw['lastDeliveredMs'] as int?;
+      }
+    } catch (_) {}
+    return {
+      'notifOk': notifOk,
+      'exactOk': exactOk,
+      'batteryOk': batteryOk,
+      'manufacturer': manufacturer,
+      'plannedCount': planned.length,
+      'deliveredCount': deliveredCount,
+      'lastDeliveredMs': lastDeliveredMs,
+    };
+  }
+
+  List<Widget> reliabilityCentre() {
+    final digits = NumberFormat.decimalPattern(lang);
+    final planned = life.desiredChannels();
+    final testRecord = d['adhanTest'] as Data?;
+    return [
+      ReadingPanel(
+        tone: tone(1),
+        child: stack([
+          Row(
+            children: [
+              LifeIcon(LifeIconId.healthAndSafety, color: colors.secondary),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(child: heading(l.adhanCheck)),
+            ],
+          ),
+          Text(
+            'Scheduled reminders are queued with Android AlarmManager, but battery savers can delay background alarms. Delivery is never guaranteed.',
+            style: textStyles.bodySmall,
+          ),
+        ], gap: AppSpace.xs),
+      ),
+      FutureBuilder<Map<String, dynamic>>(
+        future: _readReliabilityState(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return panel([const LifeProgress(value: 0.4), Text(l.diagnostics)]);
+          }
+          final s = snapshot.data!;
+          final guide = oemBatteryGuidanceFor(s['manufacturer'] as String?);
+          final checks = buildHealthChecks(
+            notificationsAllowed: s['notifOk'] == true,
+            exactAlarmAllowed: s['exactOk'] == true,
+            ignoringBattery: s['batteryOk'] == true,
+            hasCity: d['city'] != null,
+            hasPrayerTable: d['table'] != null,
+            hasUpcomingAlert: planned.isNotEmpty,
+            oemGuide: guide,
+          );
+          Future<void> runFix(String id) async {
+            if (id == 'notifications') {
+              try {
+                await native.invokeMethod('settings');
+              } catch (_) {
+                if (mounted) msg(l.unavailable);
+              }
+            } else if (id == 'exact_alarm') {
+              await requestAlarmAccess();
+            } else if (id == 'battery') {
+              try {
+                await native.invokeMethod('batterySettings');
+              } catch (_) {
+                if (mounted) msg(l.unavailable);
+              }
+            } else {
+              go('/tools/prayer');
+            }
+          }
+
+          return stack([
+            panel([
+              heading('Health checklist'),
+              for (final (i, item) in checks.indexed) ...[
+                if (i > 0) const LifeDivider(height: AppSpace.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LifeIcon(
+                      item.healthy
+                          ? LifeIconId.checkCircleFilled
+                          : LifeIconId.error,
+                      color: item.healthy ? colors.primary : colors.error,
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(item.detail, style: textStyles.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (item.fixLabel != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: LifeButton(
+                      label: item.fixLabel!,
+                      kind: LifeButtonKind.secondary,
+                      onPressed: () => runFix(item.id),
+                    ),
+                  ),
+              ],
+            ]),
+            panel([
+              heading('Alert mode (Sound / Vibrate / Work-discreet)'),
+              choices(
+                channelLabels,
+                d['channel'] ?? 0,
+                (v) => save((x) => x['channel'] = v),
+              ),
+              btn('Run test reminder', () async {
+                final int mode = d['channel'] ?? 0;
+                bool sent = false;
+                try {
+                  sent =
+                      await native.invokeMethod<bool>('test', {
+                        'mode': mode,
+                        'body': life.body,
+                      }) ==
+                      true;
+                } catch (_) {}
+                await save(
+                  (x) => x['adhanTest'] = {
+                    'at': now.millisecondsSinceEpoch,
+                    'mode': mode,
+                    'ok': sent,
+                  },
+                  null,
+                  false,
+                );
+                if (mounted) msg(sent ? l.testHint : l.denied);
+              }),
+            ]),
+            panel([
+              heading('Scheduled vs delivered history'),
+              Text(
+                'Planned upcoming alerts: ${digits.format(planned.length)} · Native delivered recorded: ${digits.format(s['deliveredCount'] as int)}',
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (testRecord != null)
+                Text(
+                  'Last test reminder: ${testRecord['ok'] == true ? 'Triggered' : 'Blocked/denied'} (${channelLabels[(testRecord['mode'] as int? ?? 0).clamp(0, 2)]}) at ${time(DateTime.fromMillisecondsSinceEpoch(testRecord['at'] as int))}',
+                  style: textStyles.bodySmall,
+                )
+              else
+                Text(
+                  'No test reminder recorded yet.',
+                  style: textStyles.bodySmall,
+                ),
+              Text(
+                'Note: "Scheduled" means handed to Android AlarmManager; "Delivered" is recorded only when the wake broadcast actually fires.',
+                style: textStyles.bodySmall,
+              ),
+            ]),
+          ], gap: AppSpace.md);
+        },
+      ),
+    ];
+  }
+
   Future<void> prayerDetails(int i, DateTime date) async {
     final p = prayers[i];
-    final start = agenda.prayer(p, date),
-        mosque = agenda.prayer('mosque$p', date);
+    final start = agenda.prayer(p, date);
+    final plan = computeLeaveByForPrayer(agenda, d, p, date);
+    final mosque = plan?.jamaat;
     bool enabled = d['alerts'].contains(p);
     int channel = d['channels']?[p] ?? d['channel'] ?? 0;
+    int offset = prayerOffset(d, p);
     final accepted = await dialog<bool>(
       names[i],
       (c, set) => stack([
@@ -419,19 +741,35 @@ extension Preferences on Home {
           ),
         ),
         Text(
-          '${l.mosque} · ${time(mosque)}',
+          '${plan?.isUserMasjid == true ? 'Your masjid' : l.mosque} · ${time(mosque)}',
           style: const TextStyle(
             fontSize: 16,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
+        if (plan != null)
+          Text(
+            'Leave by ${time(plan.leaveBy)} · Prep ${time(plan.prepStart)}',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: LifeTheme.of(c).palette.primary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        Text('${l.offset}: ${offset >= 0 ? '+$offset' : '$offset'} ${l.mins}'),
+        choices(
+          ['-10', '-5', '0', '+5', '+10'],
+          [-10, -5, 0, 5, 10].indexOf(offset),
+          (idx) => set(() => offset = [-10, -5, 0, 5, 10][idx]),
+        ),
         if (start != null) ...[
           toggle(l.alerts, enabled, (v) => set(() => enabled = v)),
           if (enabled) ...[
             choices(channelLabels, channel, (v) => set(() => channel = v)),
-            TextButton(
+            LifeButton(
+              label: l.checkAlert,
+              kind: LifeButtonKind.text,
               onPressed: () => testAlert(channel),
-              child: Text(l.checkAlert),
             ),
           ],
           btn(l.save, () => Navigator.pop(c, true)),
@@ -444,6 +782,11 @@ extension Preferences on Home {
       x['alerts'].remove(p);
       if (enabled) x['alerts'].add(p);
       (x['channels'] ??= {})[p] = channel;
+      final offsets = Map<String, dynamic>.from(
+        (x['prayerOffsets'] as Map?) ?? {},
+      );
+      offsets[p] = offset;
+      x['prayerOffsets'] = offsets;
     });
   }
 }

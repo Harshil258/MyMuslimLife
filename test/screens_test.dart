@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:life/core/store.dart';
 import 'package:life/main.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:life/design/components.dart';
+import 'package:life/design/icons.dart';
 import 'package:timezone/data/latest_all.dart';
 
 import 'ui_test.dart' show mount;
@@ -143,15 +145,19 @@ void main() {
         }
         expect(t.takeException(), isNull, reason: path);
         if (path == '/tools/prayer') {
-          final guide = find.byIcon(Icons.menu_book_outlined).first;
+          final guide = find
+              .byWidgetPredicate(
+                (w) => w is LifeIcon && w.id == LifeIconId.menuBook,
+              )
+              .first;
           await t.ensureVisible(guide);
           await t.pumpAndSettle();
           await t.tap(guide);
           await t.pumpAndSettle();
-          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(LifeDialog), findsOneWidget);
           targets.measured.clear();
           await audit('prayer guide');
-          final popup = find.byType(AlertDialog);
+          final popup = find.byType(LifeDialog);
           final contents = find
               .descendant(of: popup, matching: find.byType(Scrollable))
               .first;
@@ -159,7 +165,7 @@ void main() {
           pos.jumpTo(pos.maxScrollExtent);
           await t.pumpAndSettle();
           await t.tap(
-            find.descendant(of: popup, matching: find.byType(TextButton)),
+            find.descendant(of: popup, matching: find.byType(LifeButton)),
           );
           await t.pumpAndSettle();
           expect(popup, findsNothing);

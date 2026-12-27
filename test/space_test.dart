@@ -2,7 +2,9 @@ import 'ui_test.dart' show mount;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life/core/store.dart';
 import 'package:life/main.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:life/design/components.dart';
+import 'package:life/design/icons.dart';
 import 'package:timezone/data/latest_all.dart';
 
 Future<void> _tap(WidgetTester t, String label) async {
@@ -23,10 +25,10 @@ void main() {
     await _tap(t, 'My space');
     await _tap(t, 'Private journal');
     await _tap(t, 'Add activity');
-    await t.enterText(find.byType(TextField).last, 'Keep this draft');
+    await t.enterText(find.byType(LifeField).last, 'Keep this draft');
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
-    await t.pageBack();
+    await t.tap(find.byType(LifeBackButton).first);
     await t.pumpAndSettle();
     expect(find.text('Discard changes?'), findsOneWidget);
     await _tap(t, 'Cancel');
@@ -64,9 +66,9 @@ void main() {
       expect(find.text('No entries yet'), findsOneWidget);
 
       await _tap(t, 'Add activity');
-      await t.enterText(find.byType(TextField).at(0), 'Evening reflection');
+      await t.enterText(find.byType(LifeField).at(0), 'Evening reflection');
       await t.enterText(
-        find.byType(TextField).at(1),
+        find.byType(LifeField).at(1),
         'Grateful for a quiet day.',
       );
       await t.pumpAndSettle();
@@ -76,10 +78,10 @@ void main() {
       expect(find.text('Evening reflection'), findsOneWidget);
 
       // Search filter
-      await t.enterText(find.byType(TextField).first, 'nonexistent');
+      await t.enterText(find.byType(LifeField).first, 'nonexistent');
       await t.pumpAndSettle();
       expect(find.text('No entries yet'), findsOneWidget);
-      await t.enterText(find.byType(TextField).first, 'reflection');
+      await t.enterText(find.byType(LifeField).first, 'reflection');
       await t.pumpAndSettle();
       await t.scrollUntilVisible(
         find.text('Evening reflection'),
@@ -89,13 +91,19 @@ void main() {
       expect(find.text('Evening reflection'), findsOneWidget);
 
       // Delete entry
-      await t.tap(find.byIcon(Icons.delete_outline).first);
+      await t.tap(
+        find
+            .byWidgetPredicate(
+              (w) => w is LifeIcon && w.id == LifeIconId.delete,
+            )
+            .first,
+      );
       await t.pumpAndSettle();
       await _tap(t, 'Delete');
       expect((life.data['journal'] as List).length, 0);
 
       // Back to /space -> W04 Quiet timer
-      await t.pageBack();
+      await t.tap(find.byType(LifeBackButton).first);
       await t.pumpAndSettle();
       await _tap(t, 'Quiet timer');
       expect(find.text('03:00'), findsOneWidget);

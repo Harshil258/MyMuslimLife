@@ -47,9 +47,7 @@ class _CompassState extends State<Compass> with WidgetsBindingObserver {
     void failed() {
       if (!mounted || token != generation) return;
       setState(stop);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.unavailable)),
-      );
+      showLifeNotice(context, AppLocalizations.of(context)!.unavailable);
     }
 
     timeout = Timer(const Duration(seconds: 4), failed);
@@ -114,26 +112,49 @@ class _CompassState extends State<Compass> with WidgetsBindingObserver {
         ),
         Text(
           !live
-              ? l.manual
+              ? 'Manual city fallback\n${l.manual}'
               : heading == null
-              ? '${l.confidence}\n${l.manual}'
-              : l.trueNorth,
+              ? 'Low confidence · ${l.confidence}\nHold flat & wave in a figure-8 to calibrate'
+              : '${l.trueNorth} · Sensor calibrated',
           textAlign: TextAlign.center,
+          style: const TextStyle(color: creamSoft, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 16),
-        FilledButton.icon(
-          // Cream on the dark emerald dial card keeps AA contrast in both
-          // themes; a tonal container merges into the gradient in dark mode.
-          style: FilledButton.styleFrom(
-            backgroundColor: cream,
-            foregroundColor: green,
-            minimumSize: const Size(48, 48),
+        LifePressable(
+          onTap: live ? () => setState(stop) : start,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          backgroundColor: cream,
+          highlightColor: indigoInk.withValues(alpha: 0.1),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  LifeIcon(
+                    live ? LifeIconId.stopCircle : LifeIconId.explore,
+                    size: 20,
+                    color: indigoInk,
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  Flexible(
+                    child: Text(
+                      live ? l.stop : l.live,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'Manrope',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: indigoInk,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          icon: Icon(
-            live ? Icons.stop_circle_outlined : Icons.explore_outlined,
-          ),
-          onPressed: live ? () => setState(stop) : start,
-          label: Text(live ? l.stop : l.live),
         ),
       ],
     );

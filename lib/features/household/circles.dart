@@ -38,37 +38,42 @@ extension Circles on Home {
     final outboxCount = (d['outbox'] as List? ?? const []).length;
     return [
       if (d['age'] == 'adult') ...[
-        panel([
-          heading(l.circle),
-          Text(
-            outboxCount == 0
-                ? l.offlineSync
-                : '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})',
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          link(
-            l.createCircle,
-            Icons.group_add_outlined,
-            () => go('/circle/new'),
-          ),
-          link(l.invite, Icons.mail_outline, () => go('/circle/invite')),
-          link(l.report, Icons.report_outlined, () => go('/circle/report')),
-        ]),
-        if (circles.isEmpty)
-          panel([
-            Center(
-              child: CircleAvatar(
-                radius: 24,
-                backgroundColor: tone(0),
-                child: const Icon(Icons.groups_outlined),
+        const SizedBox(height: AppSpace.xs),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionLabel(l.circle),
+            ReadingPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    outboxCount > 0
+                        ? '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})'
+                        : 'Organize household calendars, meals, and checklists privately on your device.',
+                    style: outboxCount > 0
+                        ? textStyles.bodySmall.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          )
+                        : textStyles.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  link(l.lists, LifeIconId.list, () => go('/plan/lists')),
+                  const LifeDivider(height: AppSpace.md),
+                  link(
+                    l.createCircle,
+                    LifeIconId.groupAdd,
+                    () => go('/circle/new'),
+                  ),
+                  const LifeDivider(height: AppSpace.md),
+                  link(l.invite, LifeIconId.mail, () => go('/circle/invite')),
+                  const LifeDivider(height: AppSpace.md),
+                  link(l.report, LifeIconId.report, () => go('/circle/report')),
+                ],
               ),
             ),
-            Center(child: heading(l.circle)),
-            Text(l.local, textAlign: TextAlign.center),
-            btn(l.createCircle, () => go('/circle/new')),
-          ]),
+          ],
+        ),
         for (final c in circles)
           panel([
             heading(c['name'] as String? ?? ''),
@@ -76,17 +81,17 @@ extension Circles on Home {
               Text(c['purpose'] as String),
             link(
               l.plan,
-              Icons.calendar_today_outlined,
+              LifeIconId.calendarToday,
               () => go('/circle/${c['id']}/calendar'),
             ),
             link(
               l.lists,
-              Icons.checklist,
+              LifeIconId.checklist,
               () => go('/circle/${c['id']}/lists'),
             ),
             link(
               l.members,
-              Icons.people_outline,
+              LifeIconId.people,
               () => go('/circle/${c['id']}/members'),
             ),
           ]),
@@ -166,17 +171,18 @@ extension Circles on Home {
           });
         }),
         if (circles.isEmpty)
-          OutlinedButton(
+          LifeButton(
+            label: l.createCircle,
+            kind: LifeButtonKind.secondary,
             onPressed: () => go('/circle/new'),
-            child: Text(l.createCircle),
           )
         else
           for (final c in circles) ...[
             heading(c['name'] as String? ?? ''),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-              icon: const Icon(Icons.mail_outline),
-              label: Text('${l.invite} · ${c['name']}'),
+            LifeButton(
+              label: '${l.invite} · ${c['name']}',
+              kind: LifeButtonKind.secondary,
+              icon: LifeIconId.mail,
               onPressed: () async {
                 final token = const Uuid().v4().substring(0, 8).toUpperCase();
                 await save((x) {
@@ -198,7 +204,7 @@ extension Circles on Home {
               },
             ),
             for (final inv in (c['invites'] as List? ?? const []))
-              ListTile(
+              LifeRow(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   inv['token'] as String? ?? '',
@@ -217,11 +223,9 @@ extension Circles on Home {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 8,
                   children: [
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).copyButtonLabel,
-                      icon: const Icon(Icons.copy_outlined),
+                    LifeIconButton(
+                      tooltip: l.copied,
+                      icon: LifeIconId.copy,
                       onPressed: () {
                         Clipboard.setData(
                           ClipboardData(text: inv['token'] as String? ?? ''),
@@ -229,14 +233,10 @@ extension Circles on Home {
                         msg(l.copied);
                       },
                     ),
-                    IconButton(
+                    LifeIconButton(
                       tooltip: l.remove,
-                      color: Theme.of(context).colorScheme.error,
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      icon: const Icon(Icons.delete_outline),
+                      color: colors.error,
+                      icon: LifeIconId.delete,
                       onPressed: () => save((x) {
                         final list = x['circles'] as List;
                         final target = list.firstWhere(
@@ -262,7 +262,11 @@ extension Circles on Home {
         panel([
           Center(child: heading(l.unavailable)),
           Text(l.local, textAlign: TextAlign.center),
-          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+          LifeButton(
+            label: l.circle,
+            kind: LifeButtonKind.secondary,
+            onPressed: () => go('/circle'),
+          ),
         ]),
       ];
     final allEvents = (c['events'] as List? ?? const []);
@@ -306,10 +310,10 @@ extension Circles on Home {
       if (events.isEmpty)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(0),
-              child: const Icon(Icons.event_outlined),
+              child: LifeIcon(LifeIconId.event, color: colors.primary),
             ),
           ),
           Center(child: heading(l.empty)),
@@ -319,7 +323,7 @@ extension Circles on Home {
           panel([
             link(
               ev['title'] as String? ?? '',
-              Icons.event_outlined,
+              LifeIconId.event,
               () => go('/circle/$circleId/item/${ev['id']}'),
               '${stamp(date(ev['date'] as String))} · ${ev['zone']} · ${ev['status'] == 'accepted'
                   ? l.accept
@@ -338,7 +342,11 @@ extension Circles on Home {
         panel([
           Center(child: heading(l.unavailable)),
           Text(l.local, textAlign: TextAlign.center),
-          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+          LifeButton(
+            label: l.circle,
+            kind: LifeButtonKind.secondary,
+            onPressed: () => go('/circle'),
+          ),
         ]),
       ];
     final items = (c['items'] as List? ?? const []);
@@ -371,10 +379,10 @@ extension Circles on Home {
       if (items.isEmpty)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(0),
-              child: const Icon(Icons.checklist_outlined),
+              child: LifeIcon(LifeIconId.checklist, color: colors.primary),
             ),
           ),
           Center(child: heading(l.empty)),
@@ -382,7 +390,7 @@ extension Circles on Home {
       else
         for (final (idx, item) in items.indexed)
           panel([
-            CheckboxListTile(
+            LifeCheckboxRow(
               contentPadding: EdgeInsets.zero,
               value: item['done'] == true,
               title: Text(item['title'] as String? ?? ''),
@@ -405,9 +413,10 @@ extension Circles on Home {
                 );
               }),
             ),
-            TextButton.icon(
-              label: Text(l.edit),
-              icon: const Icon(Icons.edit_outlined),
+            LifeButton(
+              label: l.edit,
+              kind: LifeButtonKind.text,
+              icon: LifeIconId.edit,
               onPressed: () async {
                 final nextTitle = await input(
                   l.title,
@@ -422,11 +431,7 @@ extension Circles on Home {
                   final picked = await dialog<String>(l.members, (cx, _) {
                     return stack([
                       for (final n in names)
-                        link(
-                          n,
-                          Icons.person_outline,
-                          () => Navigator.pop(cx, n),
-                        ),
+                        link(n, LifeIconId.person, () => Navigator.pop(cx, n)),
                       btn(l.save, () => Navigator.pop(cx, '')),
                     ]);
                   });
@@ -466,7 +471,11 @@ extension Circles on Home {
         panel([
           Center(child: heading(l.unavailable)),
           Text(l.local, textAlign: TextAlign.center),
-          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+          LifeButton(
+            label: l.circle,
+            kind: LifeButtonKind.secondary,
+            onPressed: () => go('/circle'),
+          ),
         ]),
       ];
     final members = (c['members'] as List? ?? const []);
@@ -491,9 +500,9 @@ extension Circles on Home {
           });
         }),
         for (final (idx, m) in members.indexed)
-          ListTile(
+          LifeRow(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_outline),
+            leading: LifeIcon(LifeIconId.person, color: colors.primary),
             title: Text(m['name'] as String? ?? ''),
             subtitle: Text(m['role'] as String? ?? ''),
             onTap: () async {
@@ -505,8 +514,9 @@ extension Circles on Home {
               if (!await confirm(
                 l.members,
                 '${m['name']} · ${m['role']} → $nextRole',
-              ))
+              )) {
                 return;
+              }
               final saved = await save((x) {
                 final target = (x['circles'] as List).firstWhere(
                   (e) => e['id'] == circleId,
@@ -524,16 +534,12 @@ extension Circles on Home {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                const Icon(Icons.swap_horiz_outlined),
+                LifeIcon(LifeIconId.swapHoriz, color: colors.onSurfaceVariant),
                 if (!(m['role'] == 'owner' && ownerCount <= 1))
-                  IconButton(
+                  LifeIconButton(
                     tooltip: l.block,
-                    color: Theme.of(context).colorScheme.error,
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    icon: const Icon(Icons.block),
+                    color: colors.error,
+                    icon: LifeIconId.block,
                     onPressed: () async {
                       if (!await confirm(l.block, m['name'] as String?)) return;
                       await save((x) {
@@ -551,12 +557,10 @@ extension Circles on Home {
             ),
           ),
         const SizedBox(height: 8),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-            side: BorderSide(color: Theme.of(context).colorScheme.error),
-            minimumSize: const Size(48, 48),
-          ),
+        LifeButton(
+          label: l.leave,
+          kind: LifeButtonKind.secondary,
+          destructive: true,
           onPressed: () async {
             if (!await confirm(l.leave, c['name'] as String?)) return;
             await save((x) {
@@ -565,7 +569,6 @@ extension Circles on Home {
             });
             if (mounted) go('/circle');
           },
-          child: Text(l.leave),
         ),
       ]),
     ];
@@ -578,7 +581,11 @@ extension Circles on Home {
         panel([
           Center(child: heading(l.unavailable)),
           Text(l.local, textAlign: TextAlign.center),
-          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+          LifeButton(
+            label: l.circle,
+            kind: LifeButtonKind.secondary,
+            onPressed: () => go('/circle'),
+          ),
         ]),
       ];
     final ev = (c['events'] as List? ?? const []).cast<Data?>().firstWhere(
@@ -590,7 +597,11 @@ extension Circles on Home {
         panel([
           Center(child: heading(l.unavailable)),
           Text(l.local, textAlign: TextAlign.center),
-          OutlinedButton(onPressed: () => go('/circle'), child: Text(l.circle)),
+          LifeButton(
+            label: l.circle,
+            kind: LifeButtonKind.secondary,
+            onPressed: () => go('/circle'),
+          ),
         ]),
       ];
     return [
@@ -605,13 +616,14 @@ extension Circles on Home {
               : l.savedTime,
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: LifeTheme.of(context).palette.onSurfaceVariant,
           ),
         ),
         Row(
           children: [
             Expanded(
-              child: FilledButton(
+              child: LifeButton(
+                label: l.accept,
                 onPressed: () => save((x) {
                   final target = (x['circles'] as List).firstWhere(
                     (e) => e['id'] == circleId,
@@ -625,12 +637,13 @@ extension Circles on Home {
                     'type': 'accept_event',
                   });
                 }),
-                child: Text(l.accept),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton(
+              child: LifeButton(
+                label: l.decline,
+                kind: LifeButtonKind.secondary,
                 onPressed: () => save((x) {
                   final target = (x['circles'] as List).firstWhere(
                     (e) => e['id'] == circleId,
@@ -644,7 +657,6 @@ extension Circles on Home {
                     'type': 'decline_event',
                   });
                 }),
-                child: Text(l.decline),
               ),
             ),
           ],
@@ -652,7 +664,9 @@ extension Circles on Home {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
+              child: LifeButton(
+                label: l.edit,
+                kind: LifeButtonKind.secondary,
                 onPressed: () async {
                   final nextTitle = await input(
                     l.title,
@@ -674,17 +688,14 @@ extension Circles on Home {
                     });
                   });
                 },
-                child: Text(l.edit),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                  side: BorderSide(color: Theme.of(context).colorScheme.error),
-                  minimumSize: const Size(48, 48),
-                ),
+              child: LifeButton(
+                label: l.remove,
+                kind: LifeButtonKind.secondary,
+                destructive: true,
                 onPressed: () async {
                   if (!await confirm(l.remove, ev['title'] as String?)) return;
                   final deleted = await save((x) {
@@ -704,7 +715,6 @@ extension Circles on Home {
                     });
                   }
                 },
-                child: Text(l.remove),
               ),
             ),
           ],
@@ -738,9 +748,9 @@ extension Circles on Home {
         }),
         if (reports.isEmpty) Text(l.empty),
         for (final r in reports)
-          ListTile(
+          LifeRow(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.shield_outlined),
+            leading: LifeIcon(LifeIconId.shield, color: colors.primary),
             title: Text(r['reason'] as String? ?? ''),
             subtitle: Text(
               stamp(
@@ -757,24 +767,23 @@ extension Circles on Home {
   List<Widget> accountSignIn() => [
     panel([
       Center(
-        child: CircleAvatar(
+        child: LifeAvatar(
           radius: 24,
           backgroundColor: tone(0),
-          child: const Icon(Icons.person_outline),
+          child: LifeIcon(LifeIconId.shield, color: colors.primary),
         ),
       ),
-      Center(child: heading(l.guest)),
-      Text(l.local, textAlign: TextAlign.center),
-      Text(l.privacyInfo),
+      Center(child: heading('No account required')),
+      Text(l.privacyInfo, textAlign: TextAlign.center),
       Text(
-        '${l.signIn} · ${l.unavailable}',
+        'Your prayers, Qur’an bookmarks, and journal stay encrypted on this device.',
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          color: LifeTheme.of(context).palette.onSurfaceVariant,
         ),
       ),
-      btn(l.guest, () => go('/today')),
+      btn(l.today, () => go('/today')),
     ]),
   ];
 
@@ -788,62 +797,186 @@ extension Circles on Home {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         Text(l.privacyInfo),
-        Text(
-          outboxCount == 0
-              ? l.offlineSync
-              : '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})',
-          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-        ),
-        link(
-          l.signIn,
-          Icons.login,
-          () => go('/account/sign-in'),
-          '${l.guest} · ${l.local}',
-        ),
-        link(l.exportData, Icons.download_outlined, () => go('/settings')),
-        // Habit first: membership is a quiet secondary entry, never
-        // in front of prayer/Qur'an basics (free forever, see plus).
+        if (outboxCount > 0)
+          Text(
+            '${l.offlineSync} (${NumberFormat.decimalPattern(lang).format(outboxCount)})',
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        link(l.signIn, LifeIconId.login, () => go('/account/sign-in'), l.local),
+        link(l.circle, LifeIconId.groups, () => go('/circle')),
+        link(l.exportData, LifeIconId.download, () => go('/settings')),
         link(
           l.plus,
-          Icons.workspace_premium_outlined,
+          LifeIconId.workspacePremium,
           () => go('/account/plus'),
-          l.local,
+          'Worship basics free forever · Utility ads only',
         ),
       ]),
     ];
   }
 
-  List<Widget> accountPlus() => [
-    panel([
-      Center(
-        child: CircleAvatar(
-          radius: 24,
-          backgroundColor: tone(1),
-          child: const Icon(Icons.workspace_premium_outlined),
+  List<Widget> accountPlus() {
+    final nowUtc = life.clock();
+    final snap = EntitlementEngine.resolve(d, nowUtc);
+    final canReward = AdPlacementGuard.canOfferRewardedAd(
+      state: d,
+      nowUtc: nowUtc,
+    );
+    final statusHeadline = switch (snap.status) {
+      EntitlementStatus.lifetime => 'Founding Lifetime active',
+      EntitlementStatus.paid =>
+        '${snap.activeSku?.label ?? "Premium"} active · Ads removed',
+      EntitlementStatus.grace => 'Premium offline grace active · Ads removed',
+      EntitlementStatus.trial =>
+        '4-day no-card trial active (${snap.expiresAtUtc == null ? "" : stamp(snap.expiresAtUtc!)})',
+      EntitlementStatus.rewarded =>
+        'Rewarded 24h pass active (${snap.bankedRewardHours}h banked)',
+      EntitlementStatus.free =>
+        'Basics free forever · Light ads strictly outside worship',
+    };
+
+    return [
+      panel([
+        Center(
+          child: LifeAvatar(
+            radius: 24,
+            backgroundColor: tone(1),
+            child: LifeIcon(
+              LifeIconId.workspacePremium,
+              color: colors.secondary,
+            ),
+          ),
         ),
-      ),
-      Center(child: heading(l.plus)),
-      // Honest shell: basics stay free forever, premium not yet sold.
-      // No checkout affordance until real Play billing exists.
-      for (final f in [l.prayer, l.qibla, l.tasbih, l.calendar, l.ramadan])
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.check_circle_outline),
-          title: Text(f),
-          trailing: Text(l.local),
+        Center(child: heading('Remove ads · Support the project')),
+        Center(
+          child: Text(
+            statusHeadline,
+            style: textStyles.labelMedium.copyWith(color: colors.primary),
+            textAlign: TextAlign.center,
+          ),
         ),
-      const Divider(),
-      for (final f in [l.journal, l.circle, l.focus, l.review])
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.workspace_premium_outlined),
-          title: Text(f),
-          trailing: Text(l.plus),
+        Text(
+          'Every prayer, Qur’an, Adhkar, Qibla, Tasbih, Ramadan, and Zakat feature stays free forever. Choose a low-cost plan or watch one short rewarded ad for 24 hours without ads.',
+          textAlign: TextAlign.center,
+          style: textStyles.bodySmall,
         ),
-      Text(l.unavailable, textAlign: TextAlign.center),
-      btn(l.guest, () => go('/today')),
-    ]),
-  ];
+        if (snap.trialEligible)
+          btn('Start 4-day free trial (No card needed)', () async {
+            final started = EntitlementEngine.startNoCardTrial(d, nowUtc);
+            if (!started) return;
+            await save((x) => EntitlementEngine.startNoCardTrial(x, nowUtc));
+            if (mounted) msg('4-day free trial activated');
+          }),
+        LifeButton(
+          label: canReward
+              ? 'Watch 1 short ad -> 24h without ads (${snap.weeklyRewardClaimsRemaining}/3 left this wk)'
+              : snap.bankedRewardHours >= EntitlementEngine.maxRewardBankHours
+              ? 'Reward bank full (${snap.bankedRewardHours}h / 48h max)'
+              : 'Rewarded 24h unlock (${snap.weeklyRewardClaimsUsed}/3 this wk)',
+          kind: LifeButtonKind.secondary,
+          icon: LifeIconId.workspacePremium,
+          onPressed: canReward
+              ? () async {
+                  await save(
+                    (x) => EntitlementEngine.claimRewardedDay(x, nowUtc),
+                  );
+                  if (mounted) msg('24h unlock without ads added');
+                }
+              : null,
+        ),
+      ]),
+      panel([
+        heading('Optional plans'),
+        for (final sku in PlanSku.values)
+          ReadingPanel(
+            tone: sku == PlanSku.yearly159 ? tone(1) : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.xs,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.sm,
+                  children: [
+                    Text(sku.label, style: textStyles.titleMedium),
+                    Text(
+                      sku.priceDisplay,
+                      style: textStyles.titleMedium.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(sku.equivalentMonthly, style: textStyles.bodySmall),
+                LifeButton(
+                  label: snap.activeSku == sku
+                      ? 'Current plan'
+                      : 'Choose ${sku.priceDisplay}',
+                  kind: sku == PlanSku.yearly159
+                      ? LifeButtonKind.primary
+                      : LifeButtonKind.secondary,
+                  onPressed: snap.activeSku == sku
+                      ? null
+                      : () => dialog<void>(
+                          sku.label,
+                          (c, _) => stack([
+                            Text(
+                              sku.priceDisplay,
+                              style: textStyles.titleLarge,
+                            ),
+                            Text(sku.equivalentMonthly),
+                            Text(
+                              sku.isRecurring
+                                  ? 'Billed via Google Play when Play Billing is live (P1-22). Auto-renews at period end; cancel anytime in Play Store.'
+                                  : 'Billed once via Google Play when Play Billing is live (P1-22). No automatic renewal.',
+                              style: textStyles.bodySmall,
+                            ),
+                            btn('Close', () => Navigator.pop(c)),
+                          ]),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        LifeButton(
+          label: 'Restore purchases',
+          kind: LifeButtonKind.text,
+          onPressed: () =>
+              msg('Local entitlement checked (${snap.status.name})'),
+        ),
+        Text(
+          'Subscription terms: Monthly (₹59/mo) & Yearly (₹159/yr) renew automatically unless cancelled in Google Play Subscriptions ≥24h before renewal. Weekly (₹39/wk) & Founding Lifetime (₹259 once) do not auto-renew.',
+          style: textStyles.bodySmall,
+        ),
+      ]),
+      panel([
+        heading('Always free for every user'),
+        for (final f in [
+          l.prayer,
+          "Qur'an (Offline)",
+          l.qibla,
+          l.tasbih,
+          l.calendar,
+          l.ramadan,
+          l.zakat,
+          l.journal,
+          l.circle,
+          l.focus,
+          l.review,
+        ])
+          Row(
+            children: [
+              LifeIcon(LifeIconId.checkCircleFilled, color: colors.primary),
+              const SizedBox(width: AppSpace.md),
+              Expanded(child: Text(f)),
+            ],
+          ),
+      ]),
+    ];
+  }
 }
 
 class _CreateCircleForm extends StatefulWidget {
@@ -869,58 +1002,51 @@ class _CreateCircleFormState extends State<_CreateCircleForm> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return ReadingPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.createCircle,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
+          LifeField(
+            controller: name,
+            onChanged: (_) => setState(() {}),
+            label: l.title,
+          ),
+          const SizedBox(height: 16),
+          LifeField(controller: purpose, label: l.circlePurpose),
+          const SizedBox(height: 24),
+          LifeButton(
+            label: l.save,
+            onPressed: busy || name.text.trim().isEmpty
+                ? null
+                : () async {
+                    setState(() => busy = true);
+                    try {
+                      await widget.onCreate(
+                        name.text.trim(),
+                        purpose.text.trim(),
+                      );
+                    } finally {
+                      if (mounted) setState(() => busy = false);
+                    }
+                  },
+          ),
+          if (name.text.trim().isEmpty) ...[
+            const SizedBox(height: 8),
             Text(
-              l.createCircle,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: name,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: l.title),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: purpose,
-              decoration: InputDecoration(labelText: l.circlePurpose),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: busy || name.text.trim().isEmpty
-                  ? null
-                  : () async {
-                      setState(() => busy = true);
-                      try {
-                        await widget.onCreate(
-                          name.text.trim(),
-                          purpose.text.trim(),
-                        );
-                      } finally {
-                        if (mounted) setState(() => busy = false);
-                      }
-                    },
-              child: Text(l.save),
-            ),
-            if (name.text.trim().isEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${l.title} · ${l.invalid}',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              '${l.title} · ${l.invalid}',
+              style: TextStyle(
+                color: LifeTheme.of(context).palette.onSurfaceVariant,
               ),
-            ],
-            const SizedBox(height: 16),
-            Text(l.offlineSync),
+            ),
           ],
-        ),
+          const SizedBox(height: 16),
+          Text(l.offlineSync),
+        ],
       ),
     );
   }

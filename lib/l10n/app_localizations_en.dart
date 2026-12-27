@@ -9,6 +9,41 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get bedtimePlan => 'Plan sleep before Fajr';
+
+  @override
+  String get bedtime => 'Bedtime';
+
+  @override
+  String get sleepDuration => 'Hours of sleep';
+
+  @override
+  String get windDown => 'Start winding down';
+
+  @override
+  String get planOnly => 'Planning only. No alarm will be set.';
+
+  @override
+  String get pastBedtime =>
+      'This bedtime has passed. Choose a shorter interval or check the next day.';
+
+  @override
+  String get noUpcoming => 'No upcoming times';
+
+  @override
+  String get checkTable => 'Check timetable';
+
+  @override
+  String get blockedChannel => 'Reminders blocked';
+
+  @override
+  String get plannedAlerts => 'Planned reminders';
+
+  @override
+  String get testHint =>
+      'Check your notification panel. A test cannot guarantee later delivery.';
+
+  @override
   String get prayerGuide => 'Prayer guide';
 
   @override
@@ -108,7 +143,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restore => 'Restore';
 
   @override
-  String get delay => 'Generic alerts for the next 7 days. Delivery may be delayed or blocked after force stop. Reopen to refresh.';
+  String get delay =>
+      'Generic alerts for the next 7 days. Delivery may be delayed or blocked after force stop. Reopen to refresh.';
 
   @override
   String get denied => 'Alerts unavailable. Check your plan here.';
@@ -282,7 +318,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qibla => 'Qibla';
 
   @override
-  String get manual => 'Manual bearing • Align the top with true north. No live compass.';
+  String get manual =>
+      'Manual bearing • Align the top with true north. No live compass.';
 
   @override
   String get calendar => 'Hijri calendar';
@@ -324,7 +361,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportData => 'Export a readable JSON file';
 
   @override
-  String get warning => 'Anyone with this file can read the selected items. Save it somewhere private.';
+  String get warning =>
+      'Anyone with this file can read the selected items. Save it somewhere private.';
 
   @override
   String get pinClock => 'Pin a private clock widget';
@@ -357,10 +395,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get travel => 'Travel';
 
   @override
-  String get hideToday => 'Hide selected flexible tasks from Today until midnight. They stay in Plan.';
+  String get hideToday =>
+      'Hide selected flexible tasks from Today until midnight. They stay in Plan.';
 
   @override
-  String get shiftHint => 'Use this window to suggest times for flexible tasks. Existing appointments stay fixed.';
+  String get shiftHint =>
+      'Use this window to suggest times for flexible tasks. Existing appointments stay fixed.';
 
   @override
   String get window => 'Preferred hours';
@@ -399,7 +439,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agenda => 'Agenda';
 
   @override
-  String get dateChange => 'Recurring times follow the city. Fixed appointments keep the same instant. A timetable is needed for the new city.';
+  String get dateChange =>
+      'Recurring times follow the city. Fixed appointments keep the same instant. A timetable is needed for the new city.';
 
   @override
   String get changed => 'Time adjusted for daylight saving';
@@ -411,16 +452,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get live => 'Live compass';
 
   @override
-  String get confidence => 'Low confidence. Move away from metal, hold flat and move in a figure eight.';
+  String get confidence =>
+      'Low confidence. Move away from metal, hold flat and move in a figure eight.';
 
   @override
-  String get trueNorth => 'Estimated true north using the selected city. Hold the phone flat.';
+  String get trueNorth =>
+      'Estimated true north using the selected city. Hold the phone flat.';
 
   @override
   String get nearby => 'Find a nearby city once';
 
   @override
-  String get nearbyInfo => 'Use approximate location once to suggest a city. Coordinates stay on this device and are not saved.';
+  String get nearbyInfo =>
+      'Use approximate location once to suggest a city. Coordinates stay on this device and are not saved.';
 
   @override
   String get noCity => 'No nearby city found. Choose a city manually.';
@@ -432,7 +476,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLock => 'Lock with device credentials';
 
   @override
-  String get lockHint => 'Anyone who knows this device’s screen lock can unlock the app. Keep a screen lock set to retain access.';
+  String get lockHint =>
+      'Anyone who knows this device’s screen lock can unlock the app. Keep a screen lock set to retain access.';
 
   @override
   String get silent => 'Silent';
@@ -495,10 +540,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineTimes => 'Check online times';
 
   @override
-  String get shareCity => 'AlAdhan will receive the city centre coordinates, date, Asr choice and your IP address. No GPS reading or planner data is sent.';
+  String get shareCity =>
+      'AlAdhan will receive the city centre coordinates, date, Asr choice and your IP address. No GPS reading or planner data is sent.';
 
   @override
-  String get unreviewed => 'Unreviewed estimates. Verify with your local mosque. These times do not set reminders.';
+  String get unreviewed =>
+      'Unreviewed estimates. Verify with your local mosque. These times do not set reminders.';
 
   @override
   String get standardAsr => 'Standard';
@@ -507,7 +554,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hanafi => 'Hanafi';
 
   @override
-  String get lookupError => 'Could not verify the online response. Check your connection and try again.';
+  String get lookupError =>
+      'Could not verify the online response. Check your connection and try again.';
 
   @override
   String get pinTools => 'Pin tools to Today';
@@ -528,7 +576,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceLanguage => 'Use device language';
 
   @override
-  String get scanYear => 'Conflicts checked for the first 366 days and the three previewed occurrences. Unresolved times are excluded.';
+  String get scanYear =>
+      'Conflicts checked for the first 366 days and the three previewed occurrences. Unresolved times are excluded.';
 
   @override
   String get clockOnly => 'Clock only';
@@ -537,7 +586,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clockDate => 'Clock and date';
 
   @override
-  String get privateClock => 'Uses device time. No city, activities or prayer details appear on the home screen.';
+  String get privateClock =>
+      'Uses device time. No city, activities or prayer details appear on the home screen.';
 
   @override
   String get moreConflicts => 'More conflicts';
@@ -552,7 +602,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareMeals => 'Share meal times';
 
   @override
-  String get newMeals => 'Applies to new meal activities only. Dates without a reviewed source stay unresolved.';
+  String get newMeals =>
+      'Applies to new meal activities only. Dates without a reviewed source stay unresolved.';
 
   @override
   String get completeTask => 'Mark as done';
@@ -567,7 +618,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get precise => 'Time-sensitive alerts';
 
   @override
-  String get exactInfo => 'Use Android alarm access for reminders, prayer alerts and focus timers. Ordinary tasks stay inexact. If access is denied, alerts may arrive late.';
+  String get exactInfo =>
+      'Use Android alarm access for reminders, prayer alerts and focus timers. Ordinary tasks stay inexact. If access is denied, alerts may arrive late.';
 
   @override
   String get alarmAccess => 'Android alarm access';
@@ -585,7 +637,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get revisionDate => 'Publication date';
 
   @override
-  String get privateDates => 'Personal adjustment for this civil month and city. Dates remain estimates. Prayer and meal times do not change.';
+  String get privateDates =>
+      'Personal adjustment for this civil month and city. Dates remain estimates. Prayer and meal times do not change.';
 
   @override
   String get showHijri => 'Show estimated Hijri dates';
@@ -606,7 +659,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpPrivacy => 'Help and privacy';
 
   @override
-  String get privacyInfo => 'Your plan and family profiles are encrypted on this device. Reset removes local data. Files you exported stay where you saved them. Child profiles cannot use online lookup or export.';
+  String get privacyInfo =>
+      'Your plan and family profiles are encrypted on this device. Reset removes local data. Files you exported stay where you saved them. Child profiles cannot use online lookup or export.';
 
   @override
   String get trip => 'Temporary trip';
@@ -615,7 +669,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backHome => 'Return home';
 
   @override
-  String get tripHint => 'Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change.';
+  String get tripHint =>
+      'Choose a destination and duration from now. Reminders use home time again after the trip. A day may have two reminders or none when time zones change.';
 
   @override
   String get tasbih => 'Remembrance counter';
@@ -660,7 +715,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalEmpty => 'No entries yet';
 
   @override
-  String get journalHint => 'Write privately on this device. Entries are encrypted and excluded from exports.';
+  String get journalHint =>
+      'Write privately on this device. Entries are encrypted and excluded from exports.';
 
   @override
   String get quietTimer => 'Quiet timer';
@@ -733,4 +789,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get all => 'All';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get zakat => 'Zakat calculator';
+
+  @override
+  String get zakatNote =>
+      'Local estimate only. Enter your own Nisab threshold and verify rules with a qualified scholar. No payments are collected.';
+
+  @override
+  String get zakatCash => 'Cash & bank balance';
+
+  @override
+  String get zakatGold => 'Gold value';
+
+  @override
+  String get zakatSilver => 'Silver value';
+
+  @override
+  String get zakatInvestments => 'Investments & business';
+
+  @override
+  String get zakatDebts => 'Immediate liabilities';
+
+  @override
+  String get zakatNisab => 'Nisab threshold';
+
+  @override
+  String get zakatNet => 'Net eligible total';
+
+  @override
+  String get zakatDue => 'Estimated Zakat (2.5%)';
+
+  @override
+  String get zakatBelowNisab => 'Below Nisab threshold';
+
+  @override
+  String get discreetMode => 'Discreet mode';
+
+  @override
+  String get adhanCheck => 'Adhan health check';
+
+  @override
+  String get nowWindow => 'Now';
 }

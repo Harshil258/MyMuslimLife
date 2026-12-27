@@ -53,6 +53,17 @@ extension Tools on Home {
         x.remove('table');
         x.remove('adjust');
         x.remove('busy');
+        if (cities.containsKey(city)) {
+          final methodId =
+              (x['calcMethod'] as String?) ?? defaultMethodForCity(city);
+          x['calcMethod'] = methodId;
+          x['table'] = buildEstimatedTable(
+            city: city,
+            startDay: today.subtract(const Duration(days: 1)),
+            methodId: methodId,
+            hanafi: x['hanafi'] == true,
+          );
+        }
       }, city);
     }
     if (sheet != null && sheet.mounted) Navigator.pop(sheet);
@@ -63,11 +74,11 @@ extension Tools on Home {
     Text(place),
     if (d['stage'] == 8 && d['city'] != null)
       if (d['trip'] == null)
-        link(l.trip, Icons.flight_takeoff, tripSetup)
+        link(l.trip, LifeIconId.flightTakeoff, tripSetup)
       else
-        link(l.backHome, Icons.flight_land, endTrip, tripLine),
+        link(l.backHome, LifeIconId.flightLand, endTrip, tripLine),
     if (d['age'] == 'adult')
-      link(l.nearby, Icons.my_location_rounded, () async {
+      link(l.nearby, LifeIconId.myLocation, () async {
         if (!await confirm(l.nearby, l.nearbyInfo)) return;
         try {
           final point = await native.invokeListMethod<double>('locate');
@@ -82,36 +93,31 @@ extension Tools on Home {
           if (mounted) msg(l.noCity);
         }
       }),
-    link(
-      MaterialLocalizations.of(context).searchFieldLabel,
-      Icons.search,
-      () async {
-        var query = '';
-        final selected = await dialog<String>(l.city, (c, update) {
-          final matches = cities.keys
-              .where((city) => city.toLowerCase().contains(query))
-              .toList();
-          return stack([
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: MaterialLocalizations.of(c).searchFieldLabel,
-              ),
-              onChanged: (v) => update(() => query = v.trim().toLowerCase()),
+    link(l.city, LifeIconId.search, () async {
+      var query = '';
+      final selected = await dialog<String>(l.city, (c, update) {
+        final matches = cities.keys
+            .where((city) => city.toLowerCase().contains(query))
+            .toList();
+        return stack([
+          LifeField(
+            autofocus: true,
+            label: l.city,
+            prefixIcon: LifeIconId.search,
+            onChanged: (v) => update(() => query = v.trim().toLowerCase()),
+          ),
+          if (matches.isEmpty) Text(l.noResults),
+          for (final city in matches)
+            link(
+              city,
+              LifeIconId.locationCity,
+              () => Navigator.pop(c, city),
+              cities[city]!.$1,
             ),
-            if (matches.isEmpty) Text(l.noResults),
-            for (final city in matches)
-              link(
-                city,
-                Icons.location_city_outlined,
-                () => Navigator.pop(c, city),
-                cities[city]!.$1,
-              ),
-          ]);
-        });
-        if (selected != null && mounted) await changeCity(selected, sheet);
-      },
-    ),
+        ]);
+      });
+      if (selected != null && mounted) await changeCity(selected, sheet);
+    }),
     choices(
       cities.keys.toList(),
       cities.keys.toList().indexOf(d['city'] ?? ''),
@@ -121,9 +127,9 @@ extension Tools on Home {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline,
-            color: Theme.of(context).colorScheme.secondary,
+          LifeIcon(
+            LifeIconId.info,
+            color: LifeTheme.of(context).palette.secondary,
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(l.missing)),
@@ -152,7 +158,7 @@ extension Tools on Home {
       ),
       link(
         l.checkAlert,
-        Icons.notifications_active_outlined,
+        LifeIconId.notificationsActive,
         () => testAlert(d['channel'] ?? 0),
       ),
     ],
@@ -164,28 +170,257 @@ extension Tools on Home {
             await save((x) => b ? x['alerts'].add(p) : x['alerts'].remove(p));
         }),
   ]);
-  List<(String, IconData, String)> get toolItems => [
-    (l.qibla, Icons.explore_outlined, '/tools/qibla'),
-    (l.calendar, Icons.calendar_today, '/tools/hijri'),
-    (l.ramadan, Icons.dark_mode_outlined, '/tools/ramadan'),
-    (l.focus, Icons.timer_outlined, '/plan/focus'),
-    (l.lists, Icons.checklist, '/plan/lists'),
-    (l.tasbih, Icons.touch_app_outlined, '/tools/tasbih'),
-    (l.mySpace, Icons.spa_outlined, '/space'),
-    (l.settings, Icons.settings_outlined, '/settings'),
+  List<(String, LifeIconId, String)> get toolItems => [
+    (l.qibla, LifeIconId.explore, '/tools/qibla'),
+    (l.calendar, LifeIconId.calendarToday, '/tools/hijri'),
+    (l.ramadan, LifeIconId.darkMode, '/tools/ramadan'),
+    (l.focus, LifeIconId.timer, '/plan/focus'),
+    (l.lists, LifeIconId.checklist, '/plan/lists'),
+    (l.tasbih, LifeIconId.touchApp, '/tools/tasbih'),
+    (l.mySpace, LifeIconId.spa, '/space'),
   ];
   bool pinned(int i) => i == 3 || i == 4
       ? !d['hidden'].contains(i - 1)
       : (d['pins'] as List? ?? []).contains(i);
   List<Widget> tools() => [
-    hero(),
-    tiles([
-      for (final (i, item) in toolItems.indexed)
-        shortcut(item.$1, item.$2, item.$3, i % 4),
-    ]),
-    ExpansionTile(
-      leading: const Icon(Icons.push_pin_outlined),
-      title: Text(l.pinTools),
+    LifeButton(
+      label: 'Search & Quick Capture',
+      kind: LifeButtonKind.secondary,
+      icon: LifeIconId.search,
+      onPressed: () => go('/search'),
+    ),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Worship'),
+        ReadingPanel(
+          child: Column(
+            children: [
+              LifeRow(
+                contentPadding: EdgeInsets.zero,
+                leading: ArchIcon(
+                  LifeIconId.mosque,
+                  background: tone(1),
+                  color: dark ? cream : shortcutInks[1],
+                ),
+                title: Text(
+                  l.prayer,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  source,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LifeTheme.of(context).text.bodySmall,
+                ),
+                trailing: LifeIcon(
+                  LifeIconId.chevronRight,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => go('/tools/prayer'),
+              ),
+              const LifeDivider(height: AppSpace.md),
+              LifeRow(
+                contentPadding: EdgeInsets.zero,
+                leading: ArchIcon(
+                  LifeIconId.healthAndSafety,
+                  background: tone(1),
+                  color: dark ? cream : shortcutInks[1],
+                ),
+                title: Text(
+                  l.adhanCheck,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${channelLabels[d['channel'] ?? 0]} · ${paused ? l.quiet : l.on}',
+                  style: LifeTheme.of(context).text.bodySmall,
+                ),
+                trailing: LifeIcon(
+                  LifeIconId.chevronRight,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => go('/tools/reliability'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: AppSpace.xs),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel("Qur'an & Study"),
+        ReadingPanel(
+          tone: tone(0),
+          child: Column(
+            children: [
+              LifeRow(
+                contentPadding: EdgeInsets.zero,
+                leading: ArchIcon(
+                  LifeIconId.menuBook,
+                  background: colors.surface,
+                  color: colors.primary,
+                ),
+                title: const Text(
+                  "Qur'an (Offline)",
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  d['quranLastRead'] != null
+                      ? "Continue · ${d['quranLastRead']['name']} (${d['quranLastRead']['surah']}:${d['quranLastRead']['ayah']})"
+                      : '114 Surahs · Arabic, EN, UR, HI, BN',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LifeTheme.of(context).text.bodySmall,
+                ),
+                trailing: LifeIcon(
+                  LifeIconId.chevronRight,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => go('/tools/quran'),
+              ),
+              const LifeDivider(height: AppSpace.md),
+              LifeRow(
+                contentPadding: EdgeInsets.zero,
+                leading: ArchIcon(
+                  LifeIconId.wbTwilight,
+                  background: colors.surface,
+                  color: colors.secondary,
+                ),
+                title: const Text(
+                  'Adhkar & Duas',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'Hisn al-Muslim · 14 offline chapters',
+                  style: LifeTheme.of(context).text.bodySmall,
+                ),
+                trailing: LifeIcon(
+                  LifeIconId.chevronRight,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => go('/tools/adhkar'),
+              ),
+              const LifeDivider(height: AppSpace.md),
+              LifeRow(
+                contentPadding: EdgeInsets.zero,
+                leading: ArchIcon(
+                  LifeIconId.history,
+                  background: colors.surface,
+                  color: colors.primary,
+                ),
+                title: const Text(
+                  'Hifz revision',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'Sabaq · Sabqi · Manzil tracker',
+                  style: LifeTheme.of(context).text.bodySmall,
+                ),
+                trailing: LifeIcon(
+                  LifeIconId.chevronRight,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => go('/tools/hifz'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: AppSpace.xs),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Daily tools'),
+        stack([
+          for (final (groupIndex, group) in [
+            toolItems.take(3),
+            toolItems.skip(3).take(3),
+            toolItems.skip(6),
+          ].indexed)
+            ReadingPanel(
+              child: Column(
+                children: [
+                  for (final (i, item) in group.indexed) ...[
+                    if (i > 0) const LifeDivider(height: AppSpace.md),
+                    LifeRow(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ArchIcon(
+                        item.$2,
+                        background: tone(groupIndex),
+                        color: dark ? cream : shortcutInks[groupIndex],
+                      ),
+                      title: Text(
+                        item.$1,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: LifeIcon(
+                        LifeIconId.chevronRight,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onTap: () => go(item.$3),
+                    ),
+                  ],
+                  if (groupIndex == 2) ...[
+                    const LifeDivider(height: AppSpace.md),
+                    LifeRow(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ArchIcon(
+                        LifeIconId.listAlt,
+                        background: tone(1),
+                        color: dark ? cream : shortcutInks[1],
+                      ),
+                      title: Text(
+                        l.zakat,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: LifeIcon(
+                        LifeIconId.chevronRight,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onTap: () => go('/tools/zakat'),
+                    ),
+                    const LifeDivider(height: AppSpace.md),
+                    LifeRow(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ArchIcon(
+                        LifeIconId.groups,
+                        background: tone(2),
+                        color: dark ? cream : shortcutInks[2],
+                      ),
+                      title: Text(
+                        l.circle,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        'Family lists & child mode',
+                        style: LifeTheme.of(context).text.bodySmall,
+                      ),
+                      trailing: LifeIcon(
+                        LifeIconId.chevronRight,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onTap: () => go('/circle'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ], gap: AppSpace.md),
+      ],
+    ),
+    _WeeklyReveal(
+      title: l.pinTools,
       children: [
         for (final (i, item) in toolItems.indexed)
           toggle(
@@ -215,8 +450,174 @@ extension Tools on Home {
   String get source => d['table'] == null
       ? l.missing
       : "${d['table']['source']} · ${d['table']['version']}";
-  Widget hero() {
+  Widget sleepLink({DateTime? selectedDay}) {
+    final instant = now;
+    final date = selectedDay ?? today;
+    var target = agenda.prayer('Fajr', date);
+    if (selectedDay == null && target != null && !target.isAfter(instant)) {
+      target = agenda.prayer('Fajr', date.add(const Duration(days: 1)));
+    }
+    final fajr = target;
+    if (fajr == null || !fajr.isAfter(instant)) {
+      return link(
+        l.checkTable,
+        LifeIconId.calendarToday,
+        () => go('/tools/prayer'),
+        l.missing,
+      );
+    }
+    return link(l.bedtimePlan, LifeIconId.bedtime, () async {
+      final prefs = Map<String, dynamic>.from(
+        (d['bedtimePrefs'] as Map?) ?? const {},
+      );
+      var hours = (prefs['hours'] as int?) ?? 8;
+      var wakeBefore = (prefs['wakeBefore'] as int?) ?? 0;
+      var weekendVariant = (prefs['weekendVariant'] as bool?) ?? false;
+      var escalating = (prefs['escalating'] as bool?) ?? true;
+      var cueEnabled = (prefs['cueEnabled'] as bool?) ?? false;
+      final isWeekend =
+          fajr.weekday == DateTime.saturday || fajr.weekday == DateTime.sunday;
+      final numbers = NumberFormat.decimalPattern(lang);
+      final saved = await dialog<bool>(l.bedtimePlan, (c, update) {
+        // Subtract elapsed time, not wall hours, across DST transitions.
+        final plan = computeBedtimeFromFajr(
+          fajr: fajr,
+          sleepHours: hours,
+          wakeBeforeFajrMinutes: wakeBefore,
+          weekendExtraHour: weekendVariant && isWeekend,
+        );
+        final bed = plan.bedtime;
+        final wind = plan.windDown;
+        final fajrAlertOn = d['alerts'].contains('Fajr');
+        return stack([
+          Semantics(
+            liveRegion: true,
+            child: ReadingPanel(
+              inset: AppSpace.md,
+              tone: tone(0),
+              child: stack([
+                Row(
+                  children: [
+                    Expanded(child: Text(l.bedtime)),
+                    const Rosette(size: 20),
+                  ],
+                ),
+                Text(
+                  time(bed),
+                  style: const TextStyle(
+                    fontSize: AppType.headline,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(stamp(bed)),
+              ], gap: AppSpace.sm),
+            ),
+          ),
+          if (!bed.isAfter(now)) Text(l.pastBedtime),
+          heading(l.sleepDuration),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpace.sm,
+            children: [
+              LifeIconButton(
+                kind: LifeIconButtonKind.outlined,
+                tooltip: '${l.sleepDuration} −${numbers.format(1)}',
+                onPressed: hours > 1 ? () => update(() => hours--) : null,
+                icon: LifeIconId.remove,
+              ),
+              Text(
+                numbers.format(hours),
+                style: const TextStyle(
+                  fontSize: AppType.heading,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              LifeIconButton(
+                kind: LifeIconButtonKind.outlined,
+                tooltip: '${l.sleepDuration} +${numbers.format(1)}',
+                onPressed: hours < 12 ? () => update(() => hours++) : null,
+                icon: LifeIconId.add,
+              ),
+            ],
+          ),
+          Text('Wake before Fajr (${wakeBefore}m)'),
+          choices(
+            const ['0m', '15m', '30m', '45m'],
+            const [0, 15, 30, 45].indexOf(wakeBefore),
+            (i) => update(() => wakeBefore = const [0, 15, 30, 45][i]),
+          ),
+          toggle(
+            isWeekend
+                ? 'Weekend +1h sleep (active today)'
+                : 'Weekend +1h sleep (Sat/Sun)',
+            weekendVariant,
+            (v) => update(() => weekendVariant = v),
+          ),
+          toggle(
+            'Escalating Fajr wake alarm (vibrates + sound)',
+            escalating,
+            (v) => update(() => escalating = v),
+          ),
+          toggle(
+            'Save wind-down bedtime cue (user-set only)',
+            cueEnabled,
+            (v) => update(() => cueEnabled = v),
+          ),
+          for (final (label, at) in [
+            (l.windDown, wind),
+            ('Wake goal', plan.wakeGoal),
+            (l.fajr, fajr),
+          ])
+            stack([
+              Text(
+                '$label · ${time(at)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(stamp(at)),
+            ], gap: AppSpace.xs),
+          Text('$place · $source'),
+          Text(
+            cueEnabled || fajrAlertOn
+                ? 'Alarm check: ${fajrAlertOn ? 'Fajr alert active in Reminders' : 'Fajr alert is OFF — enable it in Prayer times to schedule an alarm'}'
+                : l.planOnly,
+            style: textStyles.bodySmall,
+          ),
+          btn(l.save, () => Navigator.pop(c, true)),
+        ]);
+      }, closeLabel: l.cancel);
+      if (saved == true && mounted) {
+        if (cueEnabled && !await permission()) return;
+        await save((x) {
+          x['bedtimePrefs'] = {
+            'hours': hours,
+            'wakeBefore': wakeBefore,
+            'weekendVariant': weekendVariant,
+            'escalating': escalating,
+            'cueEnabled': cueEnabled,
+          };
+          x['bedtimeMinutes'] = planMinutesFromFajr(
+            fajr: fajr,
+            sleepHours: hours,
+            wakeBefore: wakeBefore,
+            weekendExtra: weekendVariant && isWeekend,
+          );
+          if (cueEnabled) {
+            final plan = Map<String, dynamic>.from(
+              (x['notifyPlan'] as Map?) ?? notifyPreset(x['notifyPreset'] ?? 1),
+            );
+            plan['bedtimeFajrPrep'] = true;
+            x['notifyPlan'] = plan;
+          }
+        }, l.bedtimePlan);
+      }
+    });
+  }
+
+  Widget hero({bool cover = false}) {
     String? next;
+    String? current;
     DateTime? when;
     for (final date in [today, today.add(const Duration(days: 1))]) {
       if (agenda.prayer('Fajr', date) == null) break;
@@ -225,116 +626,150 @@ extension Tools on Home {
         if (t != null && t.isAfter(now)) {
           when = t;
           next = names[i];
+          if (i == 0) {
+            current = names[4]; // before Fajr -> Isha window
+          } else if (i == 1) {
+            final sr = agenda.prayer('Sunrise', date);
+            if (sr == null || now.isBefore(sr)) {
+              current = names[0]; // Fajr active before Sunrise
+            }
+          } else {
+            current = names[i - 1];
+          }
           break;
         }
       }
       if (next != null) break;
     }
-    return Material(
-      color: green,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => go('/tools/prayer'),
-        child: Stack(
+    final target = when;
+    return Landscape(
+      cover: cover,
+      setup: target == null,
+      onTap: () => go(
+        target != null && civil(target) != today
+            ? '/tools/prayer?date=${iso(target)}'
+            : '/tools/prayer',
+      ),
+      footer: DefaultTextStyle.merge(
+        style: const TextStyle(
+          color: cream,
+          fontWeight: FontWeight.w600,
+          fontSize: AppType.bodySmall,
+        ),
+        child: Row(
           children: [
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: Horizon(
-                    Directionality.of(context) == TextDirection.rtl,
-                  ),
+            const LifeIcon(LifeIconId.locationOn, color: goldOnDark, size: 18),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                target == null && d['city'] != null
+                    ? "${d['city']}  ·  ${d['table'] == null ? l.load : l.checkTable}"
+                    : "${d['city'] ?? agenda.zone.name}  ·  $source",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: Directionality.of(context) == TextDirection.rtl
+                    ? TextDirection.ltr
+                    : null,
+                textAlign: Directionality.of(context) == TextDirection.rtl
+                    ? TextAlign.right
+                    : null,
+                style: const TextStyle(
+                  color: creamSoft,
+                  fontSize: AppType.label,
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: DefaultTextStyle.merge(
-                style: const TextStyle(
-                  color: cream,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  height: 1.35,
+            const LifeIcon(LifeIconId.chevronRight, color: cream),
+          ],
+        ),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          color: cream,
+          fontSize: AppType.bodySmall,
+          fontWeight: FontWeight.w600,
+          height: 1.35,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              next == null ? l.prayer : '${l.upcoming} · $next',
+              style: const TextStyle(
+                color: goldOnDark,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            if (target == null) ...[
+              Text(
+                d['city'] == null ? l.city : l.noUpcoming,
+                style: LifeTheme.of(
+                  context,
+                ).text.headlineSmall.copyWith(color: cream),
+              ),
+            ] else ...[
+              Text(
+                time(target),
+                style: TextStyle(
+                  fontFamily: noTracking(lang) ? null : "Editorial",
+                  fontSize: MediaQuery.sizeOf(context).width < 365 ? 36 : 42,
+                  height: 1.12,
+                  fontWeight: noTracking(lang)
+                      ? FontWeight.w800
+                      : FontWeight.w400,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              ),
+              const SizedBox(height: AppSpace.sm),
+              if (civil(target) != today) Text(stamp(target)),
+              const SizedBox(height: AppSpace.sm),
+              ValueListenableBuilder<int>(
+                valueListenable: tick,
+                builder: (_, _, _) {
+                  final remaining = target.difference(now);
+                  return ExcludeSemantics(
+                    child: Wrap(
+                      spacing: AppSpace.sm,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.wb_twilight_rounded,
-                          color: goldOnDark,
-                          size: 21,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            next == null ? l.prayer : '${l.upcoming} · $next',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_outward_rounded,
-                          color: cream,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      d['city'] == null
-                          ? l.city
-                          : when == null
-                          ? l.unavailable
-                          : time(when),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 36,
-                        height: 1.15,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(source, style: const TextStyle(fontSize: 13)),
-                    if (when != null)
-                      ValueListenableBuilder<int>(
-                        valueListenable: tick,
-                        builder: (_, _, _) => Semantics(
-                          liveRegion: true,
-                          label:
-                              '${l.upcoming} · ${when!.difference(now).toString().split('.').first}',
-                          child: ExcludeSemantics(
-                            child: Text(
-                              when.difference(now).toString().split('.').first,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const LifeIcon(
+                              LifeIconId.schedule,
+                              color: goldOnDark,
+                              size: 16,
+                            ),
+                            const SizedBox(width: AppSpace.xs),
+                            Text(
+                              (remaining.isNegative ? Duration.zero : remaining)
+                                  .toString()
+                                  .split('.')
+                                  .first,
                               textDirection: TextDirection.ltr,
                               style: const TextStyle(
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
+                          ],
+                        ),
+                        if (current != null)
+                          Text(
+                            '· ${l.nowWindow}: $current',
+                            style: const TextStyle(
+                              color: creamSoft,
+                              fontSize: AppType.label,
+                            ),
                           ),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          color: cream,
-                          size: 17,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            d['city'] ?? agenda.zone.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
                       ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -376,7 +811,7 @@ extension Tools on Home {
         builder: (context, snapshot) {
           if (snapshot.hasError) return Text(l.lookupError);
           final data = snapshot.data;
-          if (data == null) return const LinearProgressIndicator();
+          if (data == null) return const LifeProgress(value: 0.4);
           return stack([
             Text('${stamp(date)} · ${cities[city]!.$1}'),
             Text(
@@ -395,7 +830,7 @@ extension Tools on Home {
                   ),
                 ),
               ]),
-            const Divider(),
+            const LifeDivider(),
             Text('AlAdhan API v1 · ${data.method}'),
             Text('${l.asr} · ${hanafi ? l.hanafi : l.standardAsr}'),
           ]);
@@ -404,7 +839,7 @@ extension Tools on Home {
     );
   }
 
-  Widget prayerGuide() => link(l.prayerGuide, Icons.menu_book_outlined, () {
+  Widget prayerGuide() => link(l.prayerGuide, LifeIconId.menuBook, () {
     final terms = [...names, l.qibla];
     final meanings = [
       l.dawnMeaning,
@@ -431,8 +866,33 @@ extension Tools on Home {
     );
   });
 
+  Widget prayerLine(String name, DateTime? value) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpace.sm,
+    children: [
+      Text(
+        name,
+        style: const TextStyle(
+          fontSize: AppType.body,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      Text(
+        time(value),
+        style: TextStyle(
+          fontSize: value == null ? AppType.body : AppType.heading,
+          fontWeight: value == null ? FontWeight.w500 : FontWeight.w800,
+          color: value == null
+              ? LifeTheme.of(context).palette.onSurfaceVariant
+              : null,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    ],
+  );
+
   List<Widget> timetable() => [
-    prayerGuide(),
     choices(
       [l.daily, l.monthly],
       calendarView == 2 ? 1 : 0,
@@ -442,148 +902,372 @@ extension Tools on Home {
       prayerMonth()
     else ...[
       bar(),
+      if (agenda.prayer('Fajr', day)?.isAfter(now) == true)
+        sleepLink(selectedDay: day)
+      else if (day == today &&
+          agenda.prayer('Fajr', today) != null &&
+          agenda
+                  .prayer('Fajr', today.add(const Duration(days: 1)))
+                  ?.isAfter(now) ==
+              true)
+        sleepLink(),
       // Release has no network lookup by design (privacy): say so plainly
       // and give the manual setup path instead of a bare "Unavailable".
       if (d['table'] == null)
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(1),
-              child: const Icon(Icons.wb_twilight_rounded),
+              child: LifeIcon(LifeIconId.wbTwilight, color: colors.secondary),
             ),
           ),
           Center(child: heading(l.prayer)),
           Text(l.missing, textAlign: TextAlign.center),
           Text(l.local, textAlign: TextAlign.center),
-          Text(
-            d['city'] == null ? l.city : l.load,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          if (d['city'] != null) btn(l.load, importTable),
+          if (d['city'] == null)
+            Text(
+              l.city,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          if (d['city'] != null) ...[
+            btn(l.load, importTable),
+            LifeButton(
+              label: 'Calculate locally (estimate)',
+              kind: LifeButtonKind.secondary,
+              icon: LifeIconId.schedule,
+              onPressed: calculateLocalEstimate,
+            ),
+          ],
         ]),
       if (kDebugMode &&
           d['city'] != null &&
           d['age'] == 'adult' &&
           d['kid'] == null)
-        link(l.onlineTimes, Icons.public, online),
+        link(l.onlineTimes, LifeIconId.publicGlobe, online),
       panel([
         heading(place),
         Text(source),
         for (final (i, p) in prayers.indexed) ...[
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => prayerDetails(i, day),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          names[i],
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        time(agenda.prayer(p, day)),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
+          LifePressable(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            onTap: () => prayerDetails(i, day),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: prayerLine(names[i], agenda.prayer(p, day)),
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    LifeIcon(
+                      LifeIconId.chevronRight,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          if (agenda.prayer('mosque$p', day) != null)
-            Text(
-              '${l.mosque} · ${time(agenda.prayer('mosque$p', day))}',
-              style: const TextStyle(
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          if (i < prayers.length - 1) const Divider(),
-        ],
-        const Divider(),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.sunrise,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+          Builder(
+            builder: (_) {
+              final plan = computeLeaveByForPrayer(agenda, d, p, day);
+              if (plan == null) return const SizedBox.shrink();
+              final label = plan.isUserMasjid ? 'Your masjid' : l.mosque;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.xs),
+                child: Text(
+                  '$label · ${time(plan.jamaat)}  ·  Leave by ${time(plan.leaveBy)}',
+                  style: TextStyle(
+                    fontSize: AppType.bodySmall,
+                    fontWeight: FontWeight.w600,
+                    color: colors.primary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ),
-            ),
-            Text(
-              time(agenda.prayer('Sunrise', day)),
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
+              );
+            },
+          ),
+          if (i < prayers.length - 1) const LifeDivider(),
+        ],
+        const LifeDivider(),
+        if (d['table'] != null)
+          prayerLine(l.sunrise, agenda.prayer('Sunrise', day)),
       ]),
+      myMasjidPanel(),
     ],
+    prayerGuide(),
     location(),
     // With a table loaded, replacing it is secondary; without one the
     // setup panel above already carries the single filled primary.
-    if (d['city'] != null && d['table'] != null)
-      OutlinedButton(onPressed: importTable, child: Text(l.load)),
+    if (d['city'] != null && d['table'] != null) ...[
+      LifeButton(
+        label: l.load,
+        kind: LifeButtonKind.secondary,
+        onPressed: importTable,
+      ),
+      LifeButton(
+        label: 'Calculate locally (estimate)',
+        kind: LifeButtonKind.text,
+        icon: LifeIconId.schedule,
+        onPressed: calculateLocalEstimate,
+      ),
+    ],
     if (d['table'] != null) ...[
       const SizedBox(height: 8),
-      TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: Theme.of(context).colorScheme.error,
-          minimumSize: const Size(48, 48),
-        ),
+      LifeButton(
+        label: l.resetTable,
+        kind: LifeButtonKind.text,
+        destructive: true,
+        icon: LifeIconId.removeCircle,
         onPressed: clearTable,
-        icon: const Icon(Icons.remove_circle_outline),
-        label: Text(l.resetTable),
       ),
     ],
     notifications(),
   ];
+  Widget myMasjidPanel() {
+    final cfg = MasjidConfig.fromState(d);
+    final digits = NumberFormat.decimalPattern(lang);
+    return panel([
+      Row(
+        children: [
+          Expanded(
+            child: heading(
+              cfg.name.isEmpty ? 'Your masjid · Manual jamaat' : cfg.name,
+            ),
+          ),
+          Text(
+            cfg.hasAnyJamaat ? 'Your masjid' : 'Not set',
+            style: TextStyle(
+              fontSize: AppType.label,
+              fontWeight: FontWeight.w700,
+              color: cfg.hasAnyJamaat
+                  ? colors.primary
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      if (cfg.updatedAtIso != null)
+        Text(
+          'Updated ${cfg.updatedAtIso} · Commute ${digits.format(cfg.commuteMinutes)}m · Prep ${digits.format(cfg.prepMinutes)}m',
+          style: textStyles.bodySmall,
+        )
+      else
+        Text(
+          'Enter local masjid congregation times separately from calculated starts to see Leave-by reminders.',
+          style: textStyles.bodySmall,
+        ),
+      if (cfg.jumuahMinutes.isNotEmpty) ...[
+        Text('Friday Jumu’ah congregations', style: textStyles.titleMedium),
+        choices(
+          [for (final m in cfg.jumuahMinutes) formatMinutes24(m)],
+          cfg.selectedJumuahIndex,
+          (idx) => save((x) {
+            final cur = MasjidConfig.fromState(x);
+            x['masjid'] = MasjidConfig(
+              name: cur.name,
+              jamaatMinutes: cur.jamaatMinutes,
+              jumuahMinutes: cur.jumuahMinutes,
+              selectedJumuahIndex: idx,
+              commuteMinutes: cur.commuteMinutes,
+              prepMinutes: cur.prepMinutes,
+              updatedAtIso: cur.updatedAtIso,
+            ).toMap();
+          }),
+        ),
+      ],
+      LifeButton(
+        label: 'Edit My Masjid & Leave-by',
+        kind: LifeButtonKind.secondary,
+        icon: LifeIconId.mosque,
+        onPressed: editMyMasjid,
+      ),
+      LifeButton(
+        label: 'Import jamaat text (review first)',
+        kind: LifeButtonKind.text,
+        icon: LifeIconId.checklist,
+        onPressed: importJamaatDraftDialog,
+      ),
+      if (tableMatchesSelectedCity(d))
+        LifeButton(
+          label: 'Share Leave-by & Calm card',
+          kind: LifeButtonKind.text,
+          icon: LifeIconId.share,
+          onPressed: () {
+            final card = buildLeaveByCard(agenda, d, life.clock());
+            if (card == null) {
+              msg(l.missing);
+              return;
+            }
+            shareOfflineCard(card);
+          },
+        ),
+    ]);
+  }
+
+  Future<void> editMyMasjid() async {
+    final existing = MasjidConfig.fromState(d);
+    final nameCtrl = TextEditingController(text: existing.name);
+    final jamaatCtrls = <String, TextEditingController>{
+      for (final p in prayers)
+        p: TextEditingController(
+          text: existing.jamaatMinutes[p] == null
+              ? ''
+              : formatMinutes24(existing.jamaatMinutes[p]!),
+        ),
+    };
+    final jumuahCtrl = TextEditingController(
+      text: existing.jumuahMinutes.map(formatMinutes24).join(', '),
+    );
+    var commute = existing.commuteMinutes;
+    var prep = existing.prepMinutes;
+    final ok = await dialog<bool>(
+      'My Masjid & Leave-by',
+      (c, update) => stack([
+        LifeField(label: 'Masjid name (optional)', controller: nameCtrl),
+        for (final (i, p) in prayers.indexed)
+          LifeField(
+            label: '${names[i]} jamaat (HH:MM, empty = none)',
+            controller: jamaatCtrls[p],
+          ),
+        LifeField(
+          label: 'Friday Jumu’ah times (comma HH:MM, e.g. 13:15, 14:00)',
+          controller: jumuahCtrl,
+        ),
+        Text('Commute: $commute ${l.mins} · Prep: $prep ${l.mins}'),
+        choices(
+          ['5m', '10m', '15m', '20m', '30m'],
+          [5, 10, 15, 20, 30].indexOf(commute),
+          (idx) => update(() => commute = [5, 10, 15, 20, 30][idx]),
+        ),
+        choices(
+          ['Prep 5m', 'Prep 10m', 'Prep 15m', 'Prep 20m'],
+          [5, 10, 15, 20].indexOf(prep),
+          (idx) => update(() => prep = [5, 10, 15, 20][idx]),
+        ),
+        btn(l.save, () => Navigator.pop(c, true)),
+      ]),
+    );
+    final name = nameCtrl.text;
+    final jamaatDraft = {for (final p in prayers) p: jamaatCtrls[p]!.text};
+    final jumuahRaw = jumuahCtrl.text;
+    nameCtrl.dispose();
+    for (final ctrl in jamaatCtrls.values) {
+      ctrl.dispose();
+    }
+    jumuahCtrl.dispose();
+    if (ok != true || !mounted) return;
+    final parsed = <String, int>{};
+    for (final p in prayers) {
+      final raw = jamaatDraft[p]!.trim();
+      if (raw.isEmpty) continue;
+      final mins = parseMinutes24(raw);
+      if (mins == null) {
+        msg(l.invalid);
+        return;
+      }
+      parsed[p] = mins;
+    }
+    final jumuah = <int>[];
+    for (final part in jumuahRaw.split(',')) {
+      final clean = part.trim();
+      if (clean.isEmpty) continue;
+      final mins = parseMinutes24(clean);
+      if (mins == null) {
+        msg(l.invalid);
+        return;
+      }
+      jumuah.add(mins);
+    }
+    jumuah.sort();
+    await save((x) {
+      x['masjid'] = MasjidConfig(
+        name: name.trim(),
+        jamaatMinutes: parsed,
+        jumuahMinutes: jumuah,
+        selectedJumuahIndex: 0,
+        commuteMinutes: commute,
+        prepMinutes: prep,
+        updatedAtIso: iso(today),
+      ).toMap();
+    }, 'Your masjid saved');
+  }
+
+  Future<void> importJamaatDraftDialog() async {
+    var rawText = '';
+    final submitted = await dialog<String>(
+      'Import jamaat text',
+      (c, _) => stack([
+        Text(
+          'Paste noticeboard or photo-extracted text (e.g. "Fajr 05:45, Dhuhr 13:15"). Nothing saves until you confirm.',
+          style: textStyles.bodySmall,
+        ),
+        LifeField(
+          maxLines: 5,
+          label: 'Timetable text',
+          onChanged: (v) => rawText = v,
+        ),
+        btn(l.preview, () => Navigator.pop(c, rawText)),
+      ]),
+    );
+    if (submitted == null || !mounted) return;
+    final draft = extractJamaatDraft(submitted);
+    if (draft.isEmpty) {
+      msg(l.invalid);
+      return;
+    }
+    final cfg = MasjidConfig.fromState(d);
+    final summary = [
+      'Your masjid draft — verify each time against your mosque noticeboard before saving:',
+      for (final p in prayers)
+        if (draft[p] != null) '$p · ${formatMinutes24(draft[p]!)}',
+    ].join('\n');
+    if (!await confirm('Confirm Your masjid times', summary, l.save) ||
+        !mounted) {
+      return;
+    }
+    await save((x) {
+      final merged = Map<String, int>.from(cfg.jamaatMinutes)..addAll(draft);
+      x['masjid'] = MasjidConfig(
+        name: cfg.name,
+        jamaatMinutes: merged,
+        jumuahMinutes: cfg.jumuahMinutes,
+        selectedJumuahIndex: cfg.selectedJumuahIndex,
+        commuteMinutes: cfg.commuteMinutes,
+        prepMinutes: cfg.prepMinutes,
+        updatedAtIso: iso(today),
+      ).toMap();
+    }, 'Your masjid confirmed');
+  }
+
   Widget prayerMonth() {
     final start = DateTime.utc(day.year, day.month);
     final length = DateTime.utc(day.year, day.month + 1, 0).day;
-    final strings = MaterialLocalizations.of(context);
     final schedule = agenda;
     return panel([
       heading(place),
       row([
-        IconButton(
-          tooltip: strings.previousMonthTooltip,
+        LifeIconButton(
+          tooltip: l.back,
           onPressed: start.year == 1900 && start.month == 1
               ? null
               : () => stepCalendar(-1),
-          icon: const Icon(Icons.chevron_left),
+          icon: LifeIconId.chevronLeft,
         ),
         Text(
           DateFormat.yMMMM(lang).format(start),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        IconButton(
-          tooltip: strings.nextMonthTooltip,
+        LifeIconButton(
+          tooltip: l.next,
           onPressed: start.year == 2199 && start.month == 12
               ? null
               : () => stepCalendar(1),
-          icon: const Icon(Icons.chevron_right),
+          icon: LifeIconId.chevronRight,
         ),
       ]),
       Text(source),
@@ -592,70 +1276,65 @@ extension Tools on Home {
           builder: (context) {
             final date = start.add(Duration(days: n));
             final available = schedule.prayer('Fajr', date) != null;
-            return Material(
-              color: date == today ? tone(0) : Colors.transparent,
-              // Today is also labelled in text below, never colour-only.
+            return LifePressable(
+              key: ValueKey('prayer-${iso(date)}'),
+              backgroundColor: date == today
+                  ? tone(0)
+                  : const Color(0x00000000),
               borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                key: ValueKey('prayer-${iso(date)}'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  choose(date);
-                  switchCalendar(0);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              DateFormat.MMMEd(lang).format(date),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+              onTap: () {
+                choose(date);
+                switchCalendar(0);
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            DateFormat.MMMEd(lang).format(date),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        if (date == today)
+                          Text(
+                            l.today,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: colors.primary,
                             ),
                           ),
-                          if (date == today)
+                        const SizedBox(width: 8),
+                        LifeIcon(
+                          LifeIconId.chevronRight,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (!available)
+                      Text(
+                        l.unavailable,
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final (i, p) in prayers.indexed)
                             Text(
-                              l.today,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Theme.of(context).colorScheme.primary,
+                              '${names[i]} · ${time(schedule.prayer(p, date))}',
+                              style: const TextStyle(
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.chevron_right),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      if (!available)
-                        Text(
-                          l.unavailable,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        )
-                      else
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final (i, p) in prayers.indexed)
-                              Text(
-                                '${names[i]} · ${time(schedule.prayer(p, date))}',
-                                style: const TextStyle(
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             );
@@ -692,6 +1371,84 @@ extension Tools on Home {
     return changes.isEmpty ? [] : [l.affected, ...changes];
   }
 
+  Future<void> calculateLocalEstimate() async {
+    final String? city = d['city'] as String?;
+    if (city == null || !cities.containsKey(city)) return;
+    var selectedMethod = (d['calcMethod'] as String?) ?? 'karachi';
+    var hanafi = d['hanafi'] == true;
+    final ok = await dialog<bool>('Calculate locally (estimate)', (c, update) {
+      final method = methodById(selectedMethod);
+      final previewRow = calculateSolarDay(
+        day: day,
+        latitude: cities[city]!.$2,
+        longitude: cities[city]!.$3,
+        zone: tz.getLocation(cities[city]!.$1),
+        method: method,
+        hanafi: hanafi,
+      );
+      return stack([
+        Text(
+          '$city · ${cities[city]!.$1}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Text(
+          'Calculated offline using standard twilight angles. Verify against your local masjid timetable.',
+          style: LifeTheme.of(c).text.bodySmall,
+        ),
+        choices(
+          calculationMethods.map((m) => m.name).toList(),
+          calculationMethods.indexWhere((m) => m.id == selectedMethod),
+          (i) => update(() => selectedMethod = calculationMethods[i].id),
+        ),
+        Text(method.regionHint, style: LifeTheme.of(c).text.bodySmall),
+        choices(
+          [l.standardAsr, l.hanafi],
+          hanafi ? 1 : 0,
+          (i) => update(() => hanafi = i == 1),
+        ),
+        if (previewRow != null)
+          ReadingPanel(
+            inset: AppSpace.md,
+            tone: tone(0),
+            child: stack([
+              for (final (i, p) in prayers.indexed)
+                Row(
+                  children: [
+                    Expanded(child: Text(names[i])),
+                    Text(
+                      formatLifeTime(
+                        c,
+                        previewRow[p]! ~/ 60,
+                        previewRow[p]! % 60,
+                      ),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+            ], gap: AppSpace.xs),
+          ),
+        btn(l.save, () => Navigator.pop(c, true)),
+      ]);
+    });
+    if (ok != true || !mounted) return;
+    final table = buildEstimatedTable(
+      city: city,
+      startDay: today.subtract(const Duration(days: 1)),
+      methodId: selectedMethod,
+      hanafi: hanafi,
+    );
+    await save(
+      (x) => x
+        ..['calcMethod'] = selectedMethod
+        ..['hanafi'] = hanafi
+        ..['table'] = table,
+      '${methodById(selectedMethod).name} · $city',
+    );
+  }
+
   Future<void> clearTable() async {
     final rev = life.revision;
     final summary = [
@@ -717,11 +1474,7 @@ extension Tools on Home {
       (c, _) => stack([
         Text(l.missing),
         Text(l.local),
-        TextFormField(
-          maxLines: 6,
-          decoration: const InputDecoration(labelText: 'JSON'),
-          onChanged: (s) => raw = s,
-        ),
+        LifeField(maxLines: 6, label: 'JSON', onChanged: (s) => raw = s),
         btn(l.preview, () => Navigator.pop(c, raw)),
       ]),
     );
@@ -757,14 +1510,19 @@ extension Tools on Home {
       return [
         panel([
           Center(
-            child: CircleAvatar(
+            child: LifeAvatar(
               radius: 24,
               backgroundColor: tone(0),
-              child: const Icon(Icons.explore_outlined),
+              child: LifeIcon(LifeIconId.explore, color: colors.primary),
             ),
           ),
           Center(child: heading(l.qibla)),
           Text(l.qiblaMeaning, textAlign: TextAlign.center),
+          Text(
+            'Choose a city below so My Muslim Life can calculate the exact Qibla bearing offline.',
+            textAlign: TextAlign.center,
+            style: textStyles.bodySmall,
+          ),
           Text(l.manual, textAlign: TextAlign.center),
         ]),
         location(),
@@ -776,7 +1534,7 @@ extension Tools on Home {
           borderRadius: BorderRadius.circular(20),
           gradient: const RadialGradient(
             radius: .85,
-            colors: [green, darkGround],
+            colors: [indigoInk, darkGround],
           ),
         ),
         padding: const EdgeInsets.all(24),
@@ -794,12 +1552,12 @@ extension Tools on Home {
         ),
       ),
       panel([
-        link(l.city, Icons.location_on_outlined, () async {
+        link(l.city, LifeIconId.locationOn, () async {
           await dialog<void>(l.qibla, (c, _) => location(c));
         }, place),
         link(
           l.helpPrivacy,
-          Icons.help_outline,
+          LifeIconId.help,
           () => dialog<void>(
             l.qibla,
             (c, _) => stack([Text(l.confidence), Text(l.manual)]),
@@ -902,13 +1660,13 @@ extension Tools on Home {
       (c, update) => stack([
         heading('${d['city']} · ${DateFormat.yMMMM(lang).format(current)}'),
         Text(l.privateDates),
-        TextFormField(
+        LifeField(
           initialValue: authority,
           maxLength: 90,
-          decoration: InputDecoration(labelText: l.authorityName),
+          label: l.authorityName,
           onChanged: (v) => update(() => authority = v.trim()),
         ),
-        link(l.revisionDate, Icons.calendar_today, () async {
+        link(l.revisionDate, LifeIconId.calendarToday, () async {
           final chosen = await pick(published);
           if (chosen == null || !c.mounted) return;
           if (chosen.isAfter(today)) {
@@ -935,16 +1693,19 @@ extension Tools on Home {
               Navigator.pop(c, true);
           }),
         if (old != null)
-          TextButton(
+          LifeButton(
+            label: l.remove,
+            kind: LifeButtonKind.text,
+            destructive: true,
             onPressed: () async {
               if (await confirm(
                     l.remove,
                     '${old['name']} · ${stamp(current)}\n${localDateLabel(current)} → ${localDateLabel(current, offset: d['adjust'] ?? 0)}',
                   ) &&
-                  c.mounted)
+                  c.mounted) {
                 Navigator.pop(c, false);
+              }
             },
-            child: Text(l.remove),
           ),
       ]),
     );
@@ -967,16 +1728,28 @@ extension Tools on Home {
 
   List<Widget> calendar(bool ramadan) {
     final Data? note = d['dateRevisions']?[agenda.monthKey(day)];
+    final includeTradition = d['hijriTraditionDates'] == true;
+    final recOffset = defaultHijriOffsetForCity(d['city'] as String?);
+    final curAdjust = (d['adjust'] as int?) ?? 0;
+    final statusLabel = note != null
+        ? "Confirmed locally · ${note['name']} (${note['published']})"
+        : '${l.estimate} · Local moon sighting may differ ±1–2 days';
     return [
       bar(),
       panel([
         heading('${l.calendar} · ${localDateLabel(day)}'),
-        Text(l.estimate),
+        Text(statusLabel),
         Text(place),
+        if (recOffset != 0 && curAdjust == 0 && note == null)
+          LifeButton(
+            label: 'Apply regional sighting default ($recOffset d)',
+            kind: LifeButtonKind.text,
+            onPressed: () => save((x) => x['adjust'] = recOffset, l.calendar),
+          ),
         if (d['city'] != null)
           link(
             l.localDates,
-            Icons.edit_calendar_outlined,
+            LifeIconId.editCalendar,
             editRevision,
             note == null
                 ? null
@@ -984,28 +1757,38 @@ extension Tools on Home {
           ),
         if (note != null) Text(l.privateDates),
         if (note == null)
-          choices(['−2', '−1', '0', '+1', '+2'], (d['adjust'] ?? 0) + 2, (
-            i,
-          ) async {
+          choices(['−2', '−1', '0', '+1', '+2'], curAdjust + 2, (i) async {
             final v = hijri(day.add(Duration(days: i - 2)));
             if (await confirm(
               l.preview,
               '${v.$3} / ${v.$2} / ${v.$1} AH · ${l.estimate}',
-            ))
+            )) {
               await save((x) => x['adjust'] = i - 2);
+            }
           }),
+        toggle(
+          'Community & tradition observances',
+          includeTradition,
+          (v) => save((x) => x['hijriTraditionDates'] = v),
+        ),
+        Text(
+          'Opt-in neutral labels for dates observed differently across traditions',
+          style: textStyles.bodySmall,
+        ),
       ], 1),
       panel([
         heading(l.calendar),
         for (final e in upcomingIslamicDays(
           day,
           adjust: agenda.dateAdjustment(day),
+          count: includeTradition ? 9 : 5,
+          includeTraditionDates: includeTradition,
         ))
           link(
             e.$1,
-            Icons.nightlight_outlined,
+            LifeIconId.nightlight,
             () {},
-            '${stamp(e.$2)} · ${e.$3} · ${l.estimate}',
+            '${stamp(e.$2)} · ${e.$3} · ${note != null ? 'Confirmed' : l.estimate}',
           ),
       ]),
       if (ramadan) ...[
@@ -1016,9 +1799,28 @@ extension Tools on Home {
         ),
         if (d['ramadan'] == true) ...[
           Text(source),
-          link(l.mealSetup, Icons.tune, mealSettings),
-          if (mealSummary() != null)
-            link(l.shareMeals, Icons.share_outlined, shareMeals),
+          link(l.mealSetup, LifeIconId.tune, mealSettings),
+          if (mealSummary() != null) ...[
+            link(l.shareMeals, LifeIconId.share, shareMeals),
+            link(
+              'Share 7-day Ramadan timetable card',
+              LifeIconId.calendarMonth,
+              () {
+                final card = buildRamadanTimetableCard(
+                  agenda,
+                  d,
+                  day,
+                  suhoorLabel: l.suhoor,
+                  iftarLabel: l.iftar,
+                );
+                if (card == null) {
+                  msg(l.missing);
+                  return;
+                }
+                shareOfflineCard(card);
+              },
+            ),
+          ],
           // Suhoor/Iftar are the deciding numbers of this screen: large
           // tabular time first, equal outlined Add actions (no competing
           // filled primaries), Lists demoted to a quiet link row.
@@ -1029,7 +1831,7 @@ extension Tools on Home {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: LifeTheme.of(context).palette.onSurfaceVariant,
                 ),
               ),
               Text(
@@ -1041,20 +1843,268 @@ extension Tools on Home {
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
+              if (agenda.prayer(anchors[i], day) != null)
+                Text(
+                  formatPrayerGap(now, agenda.prayer(anchors[i], day)!),
+                  style: textStyles.bodySmall.copyWith(color: colors.primary),
+                ),
               if (agenda.prayer(anchors[i], day) == null)
                 Text(l.missing)
               else
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
+                LifeButton(
+                  label: l.add,
+                  kind: LifeButtonKind.secondary,
+                  icon: LifeIconId.add,
                   onPressed: () => editor(meal: i),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l.add),
                 ),
             ]),
-          if (d['table'] == null && d['city'] != null) btn(l.load, importTable),
-          link(l.lists, Icons.checklist, () => go('/plan/lists')),
+          Builder(
+            builder: (_) {
+              final todayKey = iso(day);
+              final fastLog = Map<String, dynamic>.from(
+                (d['fastLog'] as Map?) ?? const {},
+              );
+              final taraweehLog = Map<String, dynamic>.from(
+                (d['taraweehLog'] as Map?) ?? const {},
+              );
+              final currentFast = fastLog[todayKey] as String?;
+              final taraweehDone = taraweehLog[todayKey] == true;
+              final pace = computeKhatmPace(d, day);
+              final oddMarks = Set<int>.from(
+                ((d['oddNights'] as List?) ?? const []).whereType<int>(),
+              );
+              final sadaqah = List<Map<String, dynamic>>.from(
+                ((d['sadaqahLedger'] as List?) ?? const []).map(
+                  (e) => Map<String, dynamic>.from(e as Map),
+                ),
+              );
+              return stack([
+                panel([
+                  heading('Private fast & Taraweeh tracker'),
+                  Text(
+                    'Stays private on your device. Correct or pause anytime without guilt.',
+                    style: textStyles.bodySmall,
+                  ),
+                  Wrap(
+                    spacing: AppSpace.xs,
+                    runSpacing: AppSpace.xs,
+                    children: [
+                      for (final (k, lbl) in const [
+                        ('ramadan', 'Fasting today'),
+                        ('shawwal', 'Shawwal fast'),
+                        ('voluntary', 'Voluntary fast'),
+                        ('excused', 'Excused / resting'),
+                      ])
+                        LifeChip(
+                          label: lbl,
+                          selected: currentFast == k,
+                          onTap: () => save(
+                            (x) {
+                              final fl = Map<String, dynamic>.from(
+                                (x['fastLog'] as Map?) ?? const {},
+                              );
+                              if (currentFast == k) {
+                                fl.remove(todayKey);
+                              } else {
+                                fl[todayKey] = k;
+                              }
+                              x['fastLog'] = fl;
+                            },
+                            lbl,
+                            false,
+                          ),
+                        ),
+                    ],
+                  ),
+                  toggle(
+                    'Taraweeh / night prayer done today',
+                    taraweehDone,
+                    (v) => save(
+                      (x) {
+                        final tl = Map<String, dynamic>.from(
+                          (x['taraweehLog'] as Map?) ?? const {},
+                        );
+                        tl[todayKey] = v;
+                        x['taraweehLog'] = tl;
+                      },
+                      null,
+                      false,
+                    ),
+                  ),
+                  Text(
+                    'Logged fast days: ${fastLog.values.where((v) => v != "excused").length} · Khatm pace: ~${pace.pagesPerDay} pages/day (${pace.juzRemaining} Juz over ${pace.daysRemaining}d)',
+                    style: textStyles.bodySmall,
+                  ),
+                ]),
+                panel([
+                  heading('Last 10 odd nights planner'),
+                  Text(
+                    'Seek Laylat al-Qadr equally across all odd nights — never pinpointed to one date.',
+                    style: textStyles.bodySmall,
+                  ),
+                  Wrap(
+                    spacing: AppSpace.xs,
+                    runSpacing: AppSpace.xs,
+                    children: [
+                      for (final night in lastTenNightsOdd)
+                        LifeChip(
+                          label: 'Night $night',
+                          selected: oddMarks.contains(night),
+                          onTap: () => save(
+                            (x) {
+                              final set = Set<int>.from(
+                                ((x['oddNights'] as List?) ?? const [])
+                                    .whereType<int>(),
+                              );
+                              if (!set.add(night)) set.remove(night);
+                              x['oddNights'] = set.toList()..sort();
+                            },
+                            null,
+                            false,
+                          ),
+                        ),
+                    ],
+                  ),
+                ]),
+                panel([
+                  heading('Private Sadaqah record (note only)'),
+                  Text(
+                    'Track giving intentions locally. No donations or payments are collected here.',
+                    style: textStyles.bodySmall,
+                  ),
+                  for (final rec in sadaqah.reversed.take(3))
+                    Text(
+                      '${rec['date']} · ${rec['amountNote']} · ${rec['intention']}',
+                      style: textStyles.bodySmall,
+                    ),
+                  LifeButton(
+                    label: 'Log charity note',
+                    kind: LifeButtonKind.secondary,
+                    icon: LifeIconId.add,
+                    onPressed: () async {
+                      final note = await input('Sadaqah note & intention');
+                      if (note == null || note.trim().isEmpty || !mounted) {
+                        return;
+                      }
+                      await save(
+                        (x) {
+                          final list = List<dynamic>.from(
+                            (x['sadaqahLedger'] as List?) ?? const [],
+                          );
+                          list.add(
+                            SadaqahRecord(
+                              dateIso: todayKey,
+                              amountNote: note.trim(),
+                              intention: 'Recorded privately',
+                            ).toMap(),
+                          );
+                          x['sadaqahLedger'] = list;
+                        },
+                        'Saved privately',
+                        false,
+                      );
+                    },
+                  ),
+                ]),
+              ]);
+            },
+          ),
+          if (d['table'] == null && d['city'] != null) ...[
+            btn(l.load, importTable),
+            LifeButton(
+              label: 'Calculate locally (estimate)',
+              kind: LifeButtonKind.secondary,
+              icon: LifeIconId.schedule,
+              onPressed: calculateLocalEstimate,
+            ),
+          ],
+          Builder(
+            builder: (ctx) {
+              final juzMask = (d['khatmMask'] as int?) ?? 0;
+              final doneCount = [
+                for (var i = 0; i < 30; i++)
+                  if ((juzMask & (1 << i)) != 0) i,
+              ].length;
+              final digits = NumberFormat.decimalPattern(lang);
+              final colors = LifeTheme.of(ctx).palette;
+              return ReadingPanel(
+                inset: AppSpace.md,
+                child: stack([
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Qur'an · ${digits.format(doneCount)} / ${digits.format(30)}",
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      if (doneCount > 0)
+                        LifeButton(
+                          label: l.reset,
+                          kind: LifeButtonKind.text,
+                          onPressed: () async {
+                            if (await confirm(l.reset)) {
+                              await save((x) => x.remove('khatmMask'));
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  LifeProgress(value: doneCount / 30.0),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < 30; i++)
+                        LifePressable(
+                          onTap: () => save(
+                            (x) => x['khatmMask'] =
+                                ((x['khatmMask'] as int?) ?? 0) ^ (1 << i),
+                            null,
+                            false,
+                          ),
+                          semanticChecked: (juzMask & (1 << i)) != 0,
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                          backgroundColor: (juzMask & (1 << i)) != 0
+                              ? colors.primary
+                              : colors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
+                            side: BorderSide(
+                              color: (juzMask & (1 << i)) != 0
+                                  ? colors.primary
+                                  : colors.outlineVariant,
+                            ),
+                          ),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(
+                              child: Text(
+                                digits.format(i + 1),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: (juzMask & (1 << i)) != 0
+                                      ? colors.onPrimary
+                                      : colors.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ], gap: AppSpace.sm),
+              );
+            },
+          ),
+          link(l.lists, LifeIconId.checklist, () => go('/plan/lists')),
         ],
       ],
     ];
@@ -1066,7 +2116,16 @@ extension Tools on Home {
     final count = (raw?['count'] as int?) ?? 0;
     final target = (raw?['target'] as int?) ?? 33;
     final haptic = (raw?['haptic'] as bool?) ?? true;
+    final discreet = (raw?['discreet'] as bool?) ?? false;
     final phrase = (raw?['phrase'] as String?) ?? '';
+    final persistedUndo = List<int>.from(
+      ((raw?['undo'] as List?) ?? const []).cast<int>(),
+    );
+    final sessions = List<Map<String, dynamic>>.from(
+      ((raw?['sessions'] as List?) ?? const []).map(
+        (e) => Map<String, dynamic>.from(e as Map),
+      ),
+    );
     const targets = [0, 33, 99, 100];
     const phrases = ['SubhanAllah', 'Alhamdulillah', 'Allahu Akbar'];
     final targetIndex = targets.indexOf(target);
@@ -1074,14 +2133,25 @@ extension Tools on Home {
       int nextCount, {
       int? nextTarget,
       bool? nextHaptic,
+      bool? nextDiscreet,
       String? nextPhrase,
+      List<int>? nextUndo,
+      List<Map<String, dynamic>>? nextSessions,
     }) => save(
       (x) {
         final t = Map<String, dynamic>.from((x['tasbih'] as Map?) ?? {});
         t['count'] = nextCount;
         t['target'] = nextTarget ?? target;
         t['haptic'] = nextHaptic ?? haptic;
+        t['discreet'] = nextDiscreet ?? discreet;
         t['phrase'] = nextPhrase ?? phrase;
+        final undoList = nextUndo ?? persistedUndo;
+        if (undoList.length > 20) {
+          t['undo'] = undoList.sublist(undoList.length - 20);
+        } else {
+          t['undo'] = undoList;
+        }
+        if (nextSessions != null) t['sessions'] = nextSessions;
         x['tasbih'] = t;
       },
       null,
@@ -1089,8 +2159,7 @@ extension Tools on Home {
     );
 
     Future<void> increment() async {
-      tasbihUndo.add(count);
-      if (tasbihUndo.length > 50) tasbihUndo.removeAt(0);
+      final undoNext = [...persistedUndo, count];
       final next = count + 1;
       if (haptic && d['motion'] != true) {
         if (target > 0 && next == target) {
@@ -1099,7 +2168,7 @@ extension Tools on Home {
           HapticFeedback.lightImpact();
         }
       }
-      await updateTasbih(next);
+      await updateTasbih(next, nextUndo: undoNext);
     }
 
     return [
@@ -1107,103 +2176,123 @@ extension Tools on Home {
       // inside still win their own taps.
       GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: increment,
         child: panel([
-          if (phrase.isNotEmpty)
+          if (phrase.isNotEmpty && !discreet)
             Center(
               child: Text(
                 phrase,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: LifeTheme.of(context).text.titleMedium,
               ),
             ),
           Center(
             child: Semantics(
-              button: true,
               liveRegion: true,
-              onTap: increment,
               label: '${l.tasbihCount}: ${digits.format(count)}',
-              child: ExcludeSemantics(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(80),
-                  onTap: increment,
-                  child: Container(
-                    width: MediaQuery.textScalerOf(context).scale(14) > 18
-                        ? double.infinity
-                        : 210,
-                    constraints: const BoxConstraints(minHeight: 210),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 36,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(80),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 3,
+              child: LifePressable(
+                borderRadius: BorderRadius.circular(80),
+                semanticLabel: '${l.tasbihCount}: ${digits.format(count)}',
+                onTap: increment,
+                child: Container(
+                  width: MediaQuery.textScalerOf(context).scale(14) > 18
+                      ? double.infinity
+                      : 210,
+                  constraints: const BoxConstraints(minHeight: 210),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 36,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(80),
+                    border: Border.all(color: colors.primary, width: 3),
+                  ),
+                  alignment: Alignment.center,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        discreet
+                            ? '· ${digits.format(count)} ·'
+                            : digits.format(count),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: discreet ? 26 : 48,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                      if (target > 0)
                         Text(
-                          digits.format(count),
+                          '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 48,
-                            fontWeight: FontWeight.w800,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                        if (target > 0)
-                          Text(
-                            '${digits.format(count)} / ${digits.format(target)}${count >= target ? ' (×${digits.format(count ~/ target)})' : ''}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        const SizedBox(height: 8),
-                        Text(l.tasbihCount, textAlign: TextAlign.center),
-                      ],
-                    ),
+                      const SizedBox(height: 8),
+                      Text(l.tasbihCount, textAlign: TextAlign.center),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-          if (target > 0)
-            LinearProgressIndicator(value: (count / target).clamp(0.0, 1.0)),
+          if (target > 0) LifeProgress(value: (count / target).clamp(0.0, 1.0)),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: tasbihUndo.isEmpty
+                child: LifeButton(
+                  label: l.undo,
+                  kind: LifeButtonKind.secondary,
+                  icon: LifeIconId.undo,
+                  onPressed: persistedUndo.isEmpty
                       ? null
                       : () async {
-                          final prev = tasbihUndo.removeLast();
-                          await updateTasbih(prev);
+                          final copy = List<int>.from(persistedUndo);
+                          final prev = copy.removeLast();
+                          await updateTasbih(prev, nextUndo: copy);
                         },
-                  icon: const Icon(Icons.undo),
-                  label: Text(l.undo),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: LifeButton(
+                  label: l.reset,
+                  kind: LifeButtonKind.secondary,
+                  icon: LifeIconId.refresh,
                   onPressed: count == 0
                       ? null
                       : () async {
                           if (!await confirm(l.reset, l.resetConfirm)) return;
-                          tasbihUndo.add(count);
-                          await updateTasbih(0);
+                          await updateTasbih(
+                            0,
+                            nextUndo: [...persistedUndo, count],
+                          );
                         },
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l.reset),
                 ),
               ),
             ],
           ),
+          if (count > 0)
+            LifeButton(
+              label: 'Save session ($count)',
+              kind: LifeButtonKind.text,
+              icon: LifeIconId.checklist,
+              onPressed: () async {
+                final updated = [
+                  {
+                    'phrase': phrase.isEmpty ? l.tasbih : phrase,
+                    'count': count,
+                    'target': target,
+                    'at': now.millisecondsSinceEpoch,
+                  },
+                  ...sessions.take(9),
+                ];
+                await updateTasbih(count, nextSessions: updated);
+                if (mounted) msg('Session saved');
+              },
+            ),
         ]),
       ),
       panel([
@@ -1218,7 +2307,7 @@ extension Tools on Home {
           targetIndex,
           (i) => updateTasbih(count, nextTarget: targets[i]),
         ),
-        link(l.customTarget, Icons.edit_outlined, () async {
+        link(l.customTarget, LifeIconId.edit, () async {
           final v = await input(l.customTarget, target > 0 ? '$target' : '');
           if (v == null || !mounted) return;
           final parsed = int.tryParse(v);
@@ -1237,11 +2326,40 @@ extension Tools on Home {
             nextPhrase: phrase == phrases[i] ? '' : phrases[i],
           ),
         ),
-        link(l.phrase, Icons.edit_note, () async {
+        link(l.phrase, LifeIconId.editNote, () async {
           final v = await input(l.phrase, phrase);
           if (v != null && mounted) await updateTasbih(count, nextPhrase: v);
         }, phrase.isNotEmpty && !phrases.contains(phrase) ? phrase : null),
         toggle(l.haptics, haptic, (v) => updateTasbih(count, nextHaptic: v)),
+        toggle(
+          'Discreet screen',
+          discreet,
+          (v) => updateTasbih(count, nextDiscreet: v),
+        ),
+        if (sessions.isNotEmpty) ...[
+          const LifeDivider(),
+          heading('Saved sessions'),
+          for (final s in sessions)
+            LifeRow(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${s['phrase']} · ${digits.format(s['count'])}'),
+              subtitle: Text(
+                'Target: ${s['target'] == 0 ? l.noTarget : digits.format(s['target'])}',
+                style: textStyles.bodySmall,
+              ),
+              trailing: LifeButton(
+                label: 'Resume',
+                kind: LifeButtonKind.text,
+                onPressed: () => updateTasbih(
+                  s['count'] as int,
+                  nextTarget: s['target'] as int?,
+                  nextPhrase: s['phrase'] == l.tasbih
+                      ? ''
+                      : s['phrase'] as String?,
+                ),
+              ),
+            ),
+        ],
       ]),
     ];
   }

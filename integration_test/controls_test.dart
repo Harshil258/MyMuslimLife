@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:life/core/store.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:life/design/components.dart';
+import 'package:life/design/icons.dart';
 import 'package:timezone/data/latest_all.dart';
 
 import '../test/ui_test.dart' show mount, tap;
@@ -54,7 +55,7 @@ void main() {
     await tap(t, 'Live compass');
     await tap(t, 'Stop');
     await tap(t, 'Help and privacy');
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(LifeDialog), findsOneWidget);
     await tap(t, 'Cancel');
     await tap(t, 'Choose a city');
     await tap(t, 'Cancel');
@@ -66,7 +67,11 @@ void main() {
   ) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Help and privacy');
     await tap(t, 'Cancel');
@@ -83,7 +88,7 @@ void main() {
       expect(life.data['channel'], index);
     }
     await tap(t, 'Quiet hours');
-    expect(find.byType(TimePickerDialog), findsOneWidget);
+    expect(find.byType(LifeDialog), findsOneWidget);
     await tap(t, 'Cancel');
     expect(life.data['quiet'], isNull);
     await tap(t, 'Erase all local data?');
@@ -96,8 +101,10 @@ void main() {
     await mount(t, life);
     await tap(t, 'Tools');
     await tap(t, 'Hijri calendar');
-    for (final icon in [Icons.chevron_left, Icons.chevron_right]) {
-      await t.tap(find.byIcon(icon).first);
+    for (final icon in [LifeIconId.chevronLeft, LifeIconId.chevronRight]) {
+      await t.tap(
+        find.byWidgetPredicate((w) => w is LifeIcon && w.id == icon).first,
+      );
       await t.pumpAndSettle();
     }
     for (final (index, label) in ['−2', '−1', '0', '+1', '+2'].indexed) {

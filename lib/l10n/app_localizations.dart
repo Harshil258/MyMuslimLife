@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -65,7 +65,8 @@ import 'app_localizations_ur.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -73,7 +74,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,10 +86,11 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -95,8 +98,74 @@ abstract class AppLocalizations {
     Locale('bn'),
     Locale('en'),
     Locale('hi'),
-    Locale('ur')
+    Locale('ur'),
   ];
+
+  /// No description provided for @bedtimePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan sleep before Fajr'**
+  String get bedtimePlan;
+
+  /// No description provided for @bedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get bedtime;
+
+  /// No description provided for @sleepDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours of sleep'**
+  String get sleepDuration;
+
+  /// No description provided for @windDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Start winding down'**
+  String get windDown;
+
+  /// No description provided for @planOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning only. No alarm will be set.'**
+  String get planOnly;
+
+  /// No description provided for @pastBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'This bedtime has passed. Choose a shorter interval or check the next day.'**
+  String get pastBedtime;
+
+  /// No description provided for @noUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming times'**
+  String get noUpcoming;
+
+  /// No description provided for @checkTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Check timetable'**
+  String get checkTable;
+
+  /// No description provided for @blockedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders blocked'**
+  String get blockedChannel;
+
+  /// No description provided for @plannedAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned reminders'**
+  String get plannedAlerts;
+
+  /// No description provided for @testHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your notification panel. A test cannot guarantee later delivery.'**
+  String get testHint;
 
   /// No description provided for @prayerGuide.
   ///
@@ -1549,9 +1618,100 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All'**
   String get all;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @zakat.
+  ///
+  /// In en, this message translates to:
+  /// **'Zakat calculator'**
+  String get zakat;
+
+  /// No description provided for @zakatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Local estimate only. Enter your own Nisab threshold and verify rules with a qualified scholar. No payments are collected.'**
+  String get zakatNote;
+
+  /// No description provided for @zakatCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & bank balance'**
+  String get zakatCash;
+
+  /// No description provided for @zakatGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold value'**
+  String get zakatGold;
+
+  /// No description provided for @zakatSilver.
+  ///
+  /// In en, this message translates to:
+  /// **'Silver value'**
+  String get zakatSilver;
+
+  /// No description provided for @zakatInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments & business'**
+  String get zakatInvestments;
+
+  /// No description provided for @zakatDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediate liabilities'**
+  String get zakatDebts;
+
+  /// No description provided for @zakatNisab.
+  ///
+  /// In en, this message translates to:
+  /// **'Nisab threshold'**
+  String get zakatNisab;
+
+  /// No description provided for @zakatNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net eligible total'**
+  String get zakatNet;
+
+  /// No description provided for @zakatDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated Zakat (2.5%)'**
+  String get zakatDue;
+
+  /// No description provided for @zakatBelowNisab.
+  ///
+  /// In en, this message translates to:
+  /// **'Below Nisab threshold'**
+  String get zakatBelowNisab;
+
+  /// No description provided for @discreetMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Discreet mode'**
+  String get discreetMode;
+
+  /// No description provided for @adhanCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan health check'**
+  String get adhanCheck;
+
+  /// No description provided for @nowWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get nowWindow;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1560,28 +1720,32 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'bn', 'en', 'hi', 'ur'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'bn', 'en', 'hi', 'ur'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar': return AppLocalizationsAr();
-    case 'bn': return AppLocalizationsBn();
-    case 'en': return AppLocalizationsEn();
-    case 'hi': return AppLocalizationsHi();
-    case 'ur': return AppLocalizationsUr();
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'bn':
+      return AppLocalizationsBn();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'ur':
+      return AppLocalizationsUr();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

@@ -31,11 +31,30 @@ private fun Context.allowed(mode:Int):Boolean {
     return mgr.areNotificationsEnabled() && mgr.getNotificationChannel(setupChannel(mode)).importance!=0
 }
 private fun Context.alert(t:Long,mode:Int,body:String){
-    val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
+    val open=PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this,MainActivity::class.java).putExtra("life_route","/today"),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+    val doneIntent=PendingIntent.getBroadcast(
+        this,
+        (t.hashCode() and 0x7fff) + 100,
+        Intent(this,Wake::class.java).setAction("dev.local.life.ACTION_MARK_DONE").putExtra("time",t),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+    val postponeIntent=PendingIntent.getBroadcast(
+        this,
+        (t.hashCode() and 0x7fff) + 200,
+        Intent(this,Wake::class.java).setAction("dev.local.life.ACTION_POSTPONE_10M").putExtra("time",t).putExtra("mode",mode),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
     val n=Notification.Builder(this,setupChannel(mode))
         .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
         .setContentTitle("My Muslim Life").setContentText(body)
         .setContentIntent(open).setAutoCancel(true)
+        .addAction(Notification.Action.Builder(null,"Mark done",doneIntent).build())
+        .addAction(Notification.Action.Builder(null,"Postpone 10m",postponeIntent).build())
         .setVisibility(Notification.VISIBILITY_SECRET).build()
     getSystemService(NotificationManager::class.java)!!.notify(t.hashCode(),n)
 }
@@ -79,12 +98,45 @@ class Wake:BroadcastReceiver(){
         val times=prefs.getStringSet("times",emptySet()).orEmpty().map{it.toLong()}
         val body=prefs.getString("body",null)?:"You have a reminder"
         fun mode(t:Long)=prefs.getInt("mode$t",0)
-        if(i.action!=null){runCatching{c.schedule(times,times.map{mode(it)},body,prefs.getStringSet("precise",emptySet()).orEmpty().map{it.toLong()}.toSet())};return}
+        when(i.action){
+            "dev.local.life.ACTION_MARK_DONE" -> {
+                val t=i.getLongExtra("time",0L)
+                c.getSystemService(NotificationManager::class.java)?.cancel(t.hashCode())
+                val actions=(prefs.getStringSet("pendingActions",emptySet()).orEmpty() + "mark_done:$t").toList().takeLast(12).toSet()
+                prefs.edit().putStringSet("pendingActions",actions).apply()
+                return
+            }
+            "dev.local.life.ACTION_POSTPONE_10M" -> {
+                val t=i.getLongExtra("time",0L)
+                val m=i.getIntExtra("mode",0)
+                c.getSystemService(NotificationManager::class.java)?.cancel(t.hashCode())
+                val retryAt=System.currentTimeMillis()+600000L
+                val actions=(prefs.getStringSet("pendingActions",emptySet()).orEmpty() + "postpone:10:$t").toList().takeLast(12).toSet()
+                prefs.edit().putStringSet("pendingActions",actions).apply()
+                val newTimes=(times + retryAt).distinct()
+                val newModes=newTimes.map{if(it==retryAt) m else mode(it)}
+                val precise=prefs.getStringSet("precise",emptySet()).orEmpty().map{it.toLong()}.toSet()
+                runCatching{c.schedule(newTimes,newModes,body,precise)}
+                return
+            }
+            null -> {}
+            else -> {
+                runCatching{c.schedule(times,times.map{mode(it)},body,prefs.getStringSet("precise",emptySet()).orEmpty().map{it.toLong()}.toSet())}
+                runCatching{ClockWidget.refreshAll(c)}
+                return
+            }
+        }
         val t=i.getLongExtra("time",0)
         if(t !in times || System.currentTimeMillis()-t !in 0L..3600000L)return
         // Both pending intents are delivered on the main thread. Consume once.
         if(!prefs.edit().putStringSet("times",times.filter{it!=t}.map{it.toString()}.toSet()).commit())return
-        runCatching { if(c.allowed(mode(t)))c.alert(t,mode(t),body) }
+        runCatching {
+            if(c.allowed(mode(t))){
+                c.alert(t,mode(t),body)
+                val delivered=(prefs.getStringSet("delivered",emptySet()).orEmpty() + t.toString()).sorted().takeLast(10).toSet()
+                prefs.edit().putStringSet("delivered",delivered).apply()
+            }
+        }
     }
 }
 // First show a focusable native window. Waiting for engine libraries in
@@ -121,8 +173,13 @@ class MainActivity : Activity() {
     }
 
     private fun openPlanner() {
+        val route = intent.getStringExtra("life_route")
+        if (route != null) {
+            getSharedPreferences("clock", 0).edit().putString("pendingRoute", route).apply()
+        }
         startActivity(Intent(this, PlannerActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (route != null) putExtra("life_route", route)
         })
         finish()
     }
@@ -248,6 +305,21 @@ class PlannerActivity:FlutterActivity(){
             }
             "widgetDate"->r.success(getSharedPreferences("clock",0).getBoolean("date",false))
             "setWidgetDate"->{ClockWidget.updateStyle(this,call.arguments==true);r.success(true)}
+            "syncWidget"->{
+                @Suppress("UNCHECKED_CAST")
+                val m = (call.arguments as? Map<String,Any?>).orEmpty()
+                ClockWidget.updateSnapshot(this, m)
+                r.success(true)
+            }
+            "consumePending"->{
+                val clockPrefs=getSharedPreferences("clock",0)
+                val route=clockPrefs.getString("pendingRoute",null)
+                if(route!=null) clockPrefs.edit().remove("pendingRoute").apply()
+                val alertPrefs=getSharedPreferences("alerts",Context.MODE_PRIVATE)
+                val actions=alertPrefs.getStringSet("pendingActions",emptySet()).orEmpty().toList()
+                if(actions.isNotEmpty()) alertPrefs.edit().remove("pendingActions").apply()
+                r.success(mapOf("route" to route, "actions" to actions))
+            }
             "pin"->{
                 val manager=android.appwidget.AppWidgetManager.getInstance(this)
                 r.success(manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(ComponentName(this,ClockWidget::class.java),null,null))
@@ -278,6 +350,18 @@ class PlannerActivity:FlutterActivity(){
                 if(Build.VERSION.SDK_INT>=31 && !hasAlarmAccess()){
                     startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:$packageName")))
                 }
+                r.success(null)
+            }
+            "batteryStatus"->{
+                val pm=getSystemService(android.os.PowerManager::class.java)
+                val ignoring=pm?.isIgnoringBatteryOptimizations(packageName)?:true
+                val prefs=getSharedPreferences("alerts",Context.MODE_PRIVATE)
+                val scheduledCount=prefs.getStringSet("times",emptySet())?.size?:0
+                val delivered=prefs.getStringSet("delivered",emptySet()).orEmpty().mapNotNull{it.toLongOrNull()}.sorted()
+                r.success(mapOf("manufacturer" to Build.MANUFACTURER,"ignoringBatteryOptimizations" to ignoring,"scheduledCount" to scheduledCount,"deliveredCount" to delivered.size,"lastDeliveredMs" to delivered.lastOrNull()))
+            }
+            "batterySettings"->{
+                startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 r.success(null)
             }
             "clearAlerts"->{getSystemService(NotificationManager::class.java)!!.cancelAll();r.success(null)}
@@ -323,18 +407,53 @@ class PlannerActivity:FlutterActivity(){
 
 class ClockWidget:android.appwidget.AppWidgetProvider(){
     companion object {
-        fun updateStyle(context:Context,showDate:Boolean){
-            context.getSharedPreferences("clock",0).edit().putBoolean("date",showDate).apply()
+        fun refreshAll(context:Context){
             val manager=android.appwidget.AppWidgetManager.getInstance(context)
             val ids=manager.getAppWidgetIds(ComponentName(context,ClockWidget::class.java))
             if(ids.isNotEmpty())ClockWidget().onUpdate(context,manager,ids)
         }
+        fun updateStyle(context:Context,showDate:Boolean){
+            context.getSharedPreferences("clock",0).edit().putBoolean("date",showDate).apply()
+            refreshAll(context)
+        }
+        fun updateSnapshot(context:Context,m:Map<String,Any?>){
+            val e=context.getSharedPreferences("clock",0).edit()
+            (m["nextPrayer"] as? String)?.let{e.putString("nextPrayer",it)}
+            (m["countdown"] as? String)?.let{e.putString("countdown",it)}
+            (m["cityLabel"] as? String)?.let{e.putString("cityLabel",it)}
+            (m["adhkarLabel"] as? String)?.let{e.putString("adhkarLabel",it)}
+            (m["adhkarRoute"] as? String)?.let{e.putString("adhkarRoute",it)}
+            (m["quranLabel"] as? String)?.let{e.putString("quranLabel",it)}
+            (m["quranRoute"] as? String)?.let{e.putString("quranRoute",it)}
+            if(m["showDate"] is Boolean) e.putBoolean("date",m["showDate"]==true)
+            e.apply()
+            refreshAll(context)
+        }
     }
     override fun onUpdate(context:Context,manager:android.appwidget.AppWidgetManager,ids:IntArray){
         val view=android.widget.RemoteViews(context.packageName,R.layout.clock)
-        val showDate=context.getSharedPreferences("clock",0).getBoolean("date",false)
+        val prefs=context.getSharedPreferences("clock",0)
+        val showDate=prefs.getBoolean("date",false)
+        val nextPrayer=prefs.getString("nextPrayer","Prayer")
+        val countdown=prefs.getString("countdown","Tap to view times")
+        val city=prefs.getString("cityLabel","")
+        val adhkarLabel=prefs.getString("adhkarLabel","Adhkar")
+        val adhkarRoute=prefs.getString("adhkarRoute","/tools/adhkar")
+        val quranLabel=prefs.getString("quranLabel","Qur'an")
+        val quranRoute=prefs.getString("quranRoute","/tools/quran")
         view.setViewVisibility(R.id.clock_date,if(showDate)android.view.View.VISIBLE else android.view.View.GONE)
-        view.setOnClickPendingIntent(R.id.clock_root,PendingIntent.getActivity(context,0,Intent(context,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE))
+        view.setTextViewText(R.id.widget_next_prayer,nextPrayer)
+        view.setTextViewText(R.id.widget_countdown,if(city.isNullOrEmpty()) countdown else "$countdown · $city")
+        view.setTextViewText(R.id.widget_adhkar,adhkarLabel)
+        view.setTextViewText(R.id.widget_quran,quranLabel)
+        fun launch(req:Int,route:String):PendingIntent = PendingIntent.getActivity(
+            context,req,
+            Intent(context,MainActivity::class.java).putExtra("life_route",route),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        view.setOnClickPendingIntent(R.id.clock_root,launch(10,"/tools/prayer"))
+        view.setOnClickPendingIntent(R.id.widget_adhkar,launch(11,adhkarRoute ?: "/tools/adhkar"))
+        view.setOnClickPendingIntent(R.id.widget_quran,launch(12,quranRoute ?: "/tools/quran"))
         manager.updateAppWidget(ids,view)
     }
 }

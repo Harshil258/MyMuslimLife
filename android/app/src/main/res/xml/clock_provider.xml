@@ -1,1 +1,7 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="130dp" android:minHeight="65dp" android:updatePeriodMillis="0" android:initialLayout="@layout/clock" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="160dp"
+    android:minHeight="110dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/clock"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen|keyguard" />

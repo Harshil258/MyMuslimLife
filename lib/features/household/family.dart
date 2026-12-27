@@ -88,135 +88,166 @@ extension Family on Home {
   }
 
   List<Widget> family() => [
-    panel([
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.shield_outlined,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l.local,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    ReadingPanel(
+      tone: tone(0),
+      child: stack([
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LifeIcon(
+              LifeIconId.shield,
+              color: LifeTheme.of(context).palette.primary,
             ),
-          ),
-        ],
-      ),
-      Text(l.privacyInfo),
-    ]),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Family & Child Mode',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(l.local, style: textStyles.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Text(l.privacyInfo, style: textStyles.bodySmall),
+      ], gap: AppSpace.sm),
+    ),
     if (d['age'] != 'adult')
       panel([
         heading(l.teen),
         Text(l.local),
+        const Text(
+          'Your prayers, Qur’an, and planner stay private on this device. Guardian child profiles and household invites are adult-only controls.',
+        ),
         Text(l.privacyInfo),
-        Text(l.unavailable),
       ]),
-    panel([link(l.lists, Icons.list, () => go('/plan/lists'))], 1),
     if (d['age'] == 'adult') ...[
-      heading(l.profile),
-      if ((d['kids'] as List).isEmpty)
-        panel([
-          Center(
-            child: CircleAvatar(
-              radius: 24,
-              backgroundColor: tone(0),
-              child: const Icon(Icons.child_care_outlined),
-            ),
-          ),
-          Center(child: heading(l.profile)),
-          Text(l.local, textAlign: TextAlign.center),
-          btn(l.profile, () => newChild()),
-        ])
-      else
-        btn(l.profile, () => newChild()),
-      if (d['pin'] != null)
-        link(l.newPin, Icons.key, () async {
-          if (await gate() && mounted) await gate(replace: true);
-        }),
-      for (final (i, k) in (d['kids'] as List).indexed)
-        panel([
-          link(k['name'], Icons.edit_outlined, () async {
-            if (!await gate() || !mounted) return;
-            final name = await input(l.nickname, k['name']);
-            if (name != null) await save((x) => x['kids'][i]['name'] = name);
-          }),
-          for (final (j, a) in (k['items'] as List).indexed) ...[
-            link(a['title'], Icons.edit_outlined, () async {
-              if (!await gate() || !mounted) return;
-              final value = await input(l.chores, a['title']);
-              if (value != null)
-                await save((x) => x['kids'][i]['items'][j]['title'] = value);
-            }),
-            TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-                minimumSize: const Size(48, 48),
-              ),
-              onPressed: () async {
-                if (await gate() && await confirm(l.remove, a['title']))
-                  await save((x) => x['kids'][i]['items'].removeAt(j));
-              },
-              icon: const Icon(Icons.delete_outline),
-              label: Text(l.remove),
-            ),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: () async {
-                    if (!await gate()) return;
-                    final v = await input(l.chores);
-                    if (v != null)
-                      await save(
-                        (x) => x['kids'][i]['items'].add({
-                          'title': v,
-                          'done': false,
-                        }),
-                      );
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l.chores),
+      const SizedBox(height: AppSpace.xs),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(l.profile),
+          if ((d['kids'] as List).isEmpty)
+            ReadingPanel(
+              child: stack([
+                Row(
+                  children: [
+                    LifeAvatar(
+                      radius: 22,
+                      backgroundColor: tone(0),
+                      child: LifeIcon(
+                        LifeIconId.childCare,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        'Create a PIN-locked profile with simple daily chores for children.',
+                        style: textStyles.bodySmall,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
+                btn(l.profile, () => newChild()),
+              ], gap: AppSpace.md),
+            )
+          else
+            stack([
+              for (final (i, k) in (d['kids'] as List).indexed)
+                panel([
+                  link(k['name'], LifeIconId.edit, () async {
+                    if (!await gate() || !mounted) return;
+                    final name = await input(l.nickname, k['name']);
+                    if (name != null)
+                      await save((x) => x['kids'][i]['name'] = name);
+                  }),
+                  for (final (j, a) in (k['items'] as List).indexed) ...[
+                    link(a['title'], LifeIconId.edit, () async {
+                      if (!await gate() || !mounted) return;
+                      final value = await input(l.chores, a['title']);
+                      if (value != null)
+                        await save(
+                          (x) => x['kids'][i]['items'][j]['title'] = value,
+                        );
+                    }),
+                    LifeButton(
+                      label: l.remove,
+                      kind: LifeButtonKind.text,
+                      destructive: true,
+                      icon: LifeIconId.delete,
+                      onPressed: () async {
+                        if (await gate() &&
+                            await confirm(l.remove, a['title'])) {
+                          await save((x) => x['kids'][i]['items'].removeAt(j));
+                        }
+                      },
+                    ),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LifeButton(
+                          label: l.chores,
+                          kind: LifeButtonKind.secondary,
+                          icon: LifeIconId.add,
+                          onPressed: () async {
+                            if (!await gate()) return;
+                            final v = await input(l.chores);
+                            if (v != null) {
+                              await save(
+                                (x) => x['kids'][i]['items'].add({
+                                  'title': v,
+                                  'done': false,
+                                }),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: LifeButton(
+                          label: l.child,
+                          kind: LifeButtonKind.secondary,
+                          onPressed: () async {
+                            if (await gate()) {
+                              if (mounted) clearLifeNotices(context);
+                              await save((x) => x['kid'] = i);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: () async {
-                    if (await gate()) {
-                      if (mounted)
-                        ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                      await save((x) => x['kid'] = i);
-                    }
-                  },
-                  child: Text(l.child),
+                  const SizedBox(height: 8),
+                  LifeButton(
+                    label: l.remove,
+                    kind: LifeButtonKind.text,
+                    destructive: true,
+                    icon: LifeIconId.delete,
+                    onPressed: () async {
+                      if (await gate() && await confirm(l.remove, k['name'])) {
+                        await save((x) => x['kids'].removeAt(i));
+                      }
+                    },
+                  ),
+                ]),
+              if (d['pin'] != null)
+                ReadingPanel(
+                  child: link(l.newPin, LifeIconId.key, () async {
+                    if (await gate() && mounted) await gate(replace: true);
+                  }),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-              minimumSize: const Size(48, 48),
-            ),
-            onPressed: () async {
-              if (await gate() && await confirm(l.remove, k['name']))
-                await save((x) => x['kids'].removeAt(i));
-            },
-            icon: const Icon(Icons.delete_outline),
-            label: Text(l.remove),
-          ),
-        ]),
+              btn(l.profile, () => newChild(), variant: BtnVariant.secondary),
+            ], gap: AppSpace.md),
+        ],
+      ),
     ],
     ...circleHubExtras(),
   ];
@@ -228,7 +259,10 @@ extension Family on Home {
     final changed = await dialog<bool>(
       l.task,
       (c, _) => stack([
-        Icon(item['done'] ? Icons.local_florist : Icons.grass, size: 64),
+        LifeIcon(
+          item['done'] ? LifeIconId.localFlorist : LifeIconId.grass,
+          size: 64,
+        ),
         heading(item['title']),
         btn(
           item['done'] ? l.undo : l.completeTask,
@@ -260,40 +294,49 @@ extension Family on Home {
               fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
-          LinearProgressIndicator(value: doneCount / items.length),
+          LifeProgress(value: doneCount / items.length),
         ]),
       for (final (i, item) in items.indexed)
         panel([
-          CheckboxListTile(
+          LifeCheckboxRow(
             contentPadding: EdgeInsets.zero,
-            title: Text(item['title']),
-            secondary: AnimatedSwitcher(
-              duration: Duration(
-                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220,
-              ),
-              child: Icon(
-                item['done'] ? Icons.local_florist : Icons.grass,
-                key: ValueKey(item['done']),
-              ),
+            title: Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: Duration(
+                    milliseconds: MediaQuery.disableAnimationsOf(context)
+                        ? 0
+                        : 220,
+                  ),
+                  child: LifeIcon(
+                    item['done'] ? LifeIconId.localFlorist : LifeIconId.grass,
+                    key: ValueKey(item['done']),
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(item['title'])),
+              ],
             ),
-            value: item['done'],
+            value: item['done'] == true,
             onChanged: (b) =>
                 save((x) => x['kids'][x['kid']]['items'][i]['done'] = b),
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.open_in_new),
+          LifeButton(
+            label: l.task,
+            kind: LifeButtonKind.text,
+            icon: LifeIconId.openInNew,
             onPressed: () => childDetail(i),
-            label: Text(l.task),
           ),
         ], 0),
       if (items.isEmpty)
         panel([
-          const Center(child: Icon(Icons.grass, size: 48)),
+          const Center(child: LifeIcon(LifeIconId.grass, size: 48)),
           Center(child: heading(l.chores)),
         ], 0)
       else if (items.every((a) => a['done']))
         panel([
-          const Center(child: Icon(Icons.local_florist, size: 48)),
+          const Center(child: LifeIcon(LifeIconId.localFlorist, size: 48)),
           Center(child: heading(l.empty)),
           Text(
             '${digits.format(doneCount)} / ${digits.format(items.length)}',
@@ -304,13 +347,13 @@ extension Family on Home {
             ),
           ),
         ], 0),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+      LifeButton(
+        label: l.exit,
+        kind: LifeButtonKind.secondary,
+        icon: LifeIconId.logout,
         onPressed: () async {
           if (await gate()) await save((x) => x.remove('kid'));
         },
-        icon: const Icon(Icons.logout_outlined),
-        label: Text(l.exit),
       ),
     ];
   }

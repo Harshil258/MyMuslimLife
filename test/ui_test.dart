@@ -1,16 +1,20 @@
 import 'package:flutter/services.dart' show SystemChannels;
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'dart:io';
 import 'package:life/core/lookup.dart';
 import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:life/design/components.dart';
+import 'package:life/design/icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life/core/store.dart';
 import 'package:life/main.dart';
 import 'package:timezone/data/latest_all.dart';
 
 Future<void> mount(WidgetTester t, Life life, {double scale = 1}) async {
+  await initializeDateFormatting();
   if (t.binding is! LiveTestWidgetsFlutterBinding) {
     t.view.physicalSize = const Size(320, 760);
     t.view.devicePixelRatio = 1;
@@ -71,14 +75,14 @@ void main() {
         await t.pumpAndSettle();
       }
       final selected = find.byWidgetPredicate(
-        (w) => w is ListTile && w.selected,
+        (w) => w is LifeRow && w.selected,
       );
       expect(selected, findsOneWidget);
       for (final name in languages.values) {
         expect(find.text(name).hitTestable(), findsOneWidget);
         expect(
           t.getBottomLeft(find.text(name)).dy,
-          lessThan(t.getTopLeft(find.byType(FilledButton)).dy),
+          lessThan(t.getTopLeft(find.byType(LifeButton)).dy),
         );
       }
       for (final entry in languages.entries) {
@@ -120,7 +124,7 @@ void main() {
     ]) {
       await tap(t, s);
     }
-    await t.enterText(find.byType(TextFormField).first, 'Study');
+    await t.enterText(find.byType(LifeField).first, 'Study');
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
     await tap(t, 'Preview');
@@ -141,16 +145,26 @@ void main() {
       );
       await mount(t, life, scale: 2);
       for (final icon in [
-        Icons.calendar_month_outlined,
-        Icons.people_outline,
-        Icons.widgets_outlined,
+        LifeIconId.calendarMonth,
+        LifeIconId.menuBook,
+        LifeIconId.widgets,
       ]) {
-        await t.tap(find.byIcon(icon).last);
+        await t.tap(
+          find.byWidgetPredicate((w) => w is LifeIcon && w.id == icon).last,
+        );
         await t.pumpAndSettle();
       }
-      await t.ensureVisible(find.byIcon(Icons.explore_outlined));
+      await t.ensureVisible(
+        find.byWidgetPredicate(
+          (w) => w is LifeIcon && w.id == LifeIconId.explore,
+        ),
+      );
       await t.pumpAndSettle();
-      await t.tap(find.byIcon(Icons.explore_outlined));
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is LifeIcon && w.id == LifeIconId.explore,
+        ),
+      );
       await t.pumpAndSettle();
       expect(find.textContaining('°'), findsOneWidget);
     });
@@ -171,7 +185,12 @@ void main() {
       }),
     );
     await mount(t, life);
-    expect(find.byIcon(Icons.person_outline), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+      findsNothing,
+    );
     await tap(t, 'Books');
     expect(find.text('All done for now'), findsOneWidget);
     await tap(t, 'Task');
@@ -187,7 +206,7 @@ void main() {
       ..addAll({'stage': 8, 'age': 'adult', 'city': 'London', 'lang': 'en'}),
   );
   Future<void> enter(WidgetTester t, String value) async {
-    await t.enterText(find.byType(TextFormField).first, value);
+    await t.enterText(find.byType(LifeField).first, value);
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
   }
@@ -202,7 +221,7 @@ void main() {
     await tap(t, 'Add activity');
     await enter(t, 'Milk');
     await tap(t, 'Save');
-    await t.tap(find.byType(Checkbox).first);
+    await t.tap(find.byType(LifeCheck).first);
     await t.pumpAndSettle();
     expect(life.data['lists'].single['items'].single['done'], true);
     await tap(t, 'Undo');
@@ -222,15 +241,17 @@ void main() {
     await mount(t, life);
     await tap(t, 'Lists');
     expect(find.text('1 / 2'), findsOneWidget);
-    for (final icon in [Icons.arrow_downward, Icons.arrow_upward]) {
-      final target = find.byIcon(icon).first;
+    for (final icon in [LifeIconId.arrowDownward, LifeIconId.arrowUpward]) {
+      final target = find
+          .byWidgetPredicate((w) => w is LifeIcon && w.id == icon)
+          .first;
       await t.ensureVisible(target);
       await t.pumpAndSettle();
       await t.tap(target);
       await t.pumpAndSettle();
       expect(
         life.data['lists'][0]['items'][0]['title'],
-        icon == Icons.arrow_downward ? 'Oil' : 'Tea',
+        icon == LifeIconId.arrowDownward ? 'Oil' : 'Tea',
       );
     }
   });
@@ -249,7 +270,11 @@ void main() {
       messenger.setMockMethodCallHandler(SystemChannels.platform, null);
     });
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Use device language');
     expect(life.data['lang'], isNull);
@@ -414,15 +439,15 @@ void main() {
   testWidgets('Q04 unresolved, complete, undo and delete', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Walk');
     await tap(t, 'Relative to prayer or meal');
     await tap(t, 'Preview');
     expect(find.textContaining('Unavailable'), findsWidgets);
     await tap(t, 'Save');
-    await t.ensureVisible(find.byType(Checkbox));
-    await t.tap(find.byType(Checkbox));
+    await t.ensureVisible(find.byType(LifeCheck));
+    await t.tap(find.byType(LifeCheck));
     await t.pumpAndSettle();
     expect(life.data['tasks'].single['done'], hasLength(1));
     await tap(t, 'Undo');
@@ -445,6 +470,7 @@ void main() {
     var dt = DateTime.utc(2026, 5, 8);
     life.clock = () => dt;
     await mount(t, life);
+    await tap(t, 'Tools');
     await tap(t, 'Circle');
     await tap(t, 'Local child profile');
     for (final s in ['123456', '123456', 'A', 'Tidy']) {
@@ -469,7 +495,11 @@ void main() {
   testWidgets('Q27 theme, city change, reset local data', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Dark theme');
     expect(life.data['dark'], true);
@@ -494,18 +524,33 @@ void main() {
   testWidgets('S03 speed reset and S07 filtered city selection', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, '1.5×');
     expect(life.data['speed'], 3);
     await tap(t, 'Reset');
     await tap(t, 'Reset');
     expect(life.data['speed'], isNull);
-    await tap(t, 'Search');
-    await t.enterText(find.byType(TextField).last, 'xyz');
+    await t.ensureVisible(
+      find
+          .byWidgetPredicate((w) => w is LifeIcon && w.id == LifeIconId.search)
+          .last,
+    );
+    await t.pumpAndSettle();
+    await t.tap(
+      find
+          .byWidgetPredicate((w) => w is LifeIcon && w.id == LifeIconId.search)
+          .last,
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(LifeField).last, 'xyz');
     await t.pumpAndSettle();
     expect(find.text('No matching city'), findsOneWidget);
-    await t.enterText(find.byType(TextField).last, 'DEL');
+    await t.enterText(find.byType(LifeField).last, 'DEL');
     await t.pumpAndSettle();
     await tap(t, 'Delhi');
     await tap(t, 'Continue');
@@ -515,10 +560,22 @@ void main() {
     final life = guest();
     await mount(t, life);
     await tap(t, 'Edit');
-    await t.tap(find.byIcon(Icons.arrow_downward).first);
+    await t.tap(
+      find
+          .byWidgetPredicate(
+            (w) => w is LifeIcon && w.id == LifeIconId.arrowDownward,
+          )
+          .first,
+    );
     await t.pumpAndSettle();
     expect(life.data['cards'], [1, 0, 2, 3]);
-    await t.tap(find.byIcon(Icons.arrow_upward).first);
+    await t.tap(
+      find
+          .byWidgetPredicate(
+            (w) => w is LifeIcon && w.id == LifeIconId.arrowUpward,
+          )
+          .first,
+    );
     await t.pumpAndSettle();
     expect(life.data['cards'], [0, 1, 2, 3]);
   });
@@ -548,12 +605,12 @@ void main() {
     }
     expect(life.data['tasks'], hasLength(1));
     expect(find.text('Already imported'), findsOneWidget);
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(LifeCheck), findsNothing);
   });
   testWidgets('Weekly count, category and weekday chips persist', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Writing');
     await tap(t, 'Work');
@@ -567,7 +624,7 @@ void main() {
   testWidgets('Discard prompt protects edits and cancels cleanly', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Typing');
     await tap(t, 'Cancel');
@@ -590,7 +647,11 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(native, null));
       await mount(t, life);
-      await t.tap(find.byIcon(Icons.person_outline));
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is LifeIcon && w.id == LifeIconId.settings,
+        ),
+      );
       await t.pumpAndSettle();
       await tap(t, 'Pin a private clock widget');
       await tap(t, 'Clock and date');
@@ -617,7 +678,7 @@ void main() {
   testWidgets('P04 quick add creates a private list without a task', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Errands');
     await tap(t, 'Lists');
@@ -632,7 +693,7 @@ void main() {
   ) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Tea');
     await tap(t, 'Preview');
@@ -651,7 +712,7 @@ void main() {
   testWidgets('Busy day can restore an explicitly hidden task', (t) async {
     final life = guest();
     await mount(t, life);
-    await t.tap(find.byType(FloatingActionButton));
+    await t.tap(find.byType(LifeFab));
     await t.pumpAndSettle();
     await enter(t, 'Coffee');
     await tap(t, 'Preview');
@@ -673,7 +734,7 @@ void main() {
     await mount(t, life);
     await tap(t, 'Plan');
     await tap(t, 'Monthly');
-    expect(find.byType(ListTile), findsWidgets);
+    expect(find.byType(LifeRow), findsWidgets);
     await tap(t, 'Agenda');
     await tap(t, 'Today');
     await tap(t, 'Adjust your day');
@@ -696,6 +757,7 @@ void main() {
     expect(find.text('Today'), findsNothing);
     await tap(t, 'Unlock');
     expect(find.text('Unavailable'), findsOneWidget);
+    expect(find.text('Erase all local data?'), findsOneWidget);
     allow = true;
     await tap(t, 'Unlock');
     expect(find.text('Today'), findsWidgets);
@@ -717,7 +779,11 @@ void main() {
     );
     addTearDown(() => messenger.setMockMethodCallHandler(native, null));
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Find a nearby city once');
     await tap(t, 'Find a nearby city once');
@@ -742,7 +808,11 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(native, null));
       await mount(t, life);
-      await t.tap(find.byIcon(Icons.person_outline));
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is LifeIcon && w.id == LifeIconId.settings,
+        ),
+      );
       await t.pumpAndSettle();
       await tap(t, 'Time-sensitive alerts');
       expect(requests, 0);
@@ -782,7 +852,7 @@ void main() {
     expect(life.data['table'], isNull);
     await t.pump(const Duration(seconds: 5));
     await t.pumpAndSettle();
-    final sourceTile = find.widgetWithText(ListTile, 'Local calendar revision');
+    final sourceTile = find.widgetWithText(LifeRow, 'Local calendar revision');
     await t.ensureVisible(sourceTile);
     await t.pumpAndSettle();
     await t.tap(sourceTile);
@@ -798,13 +868,13 @@ void main() {
     await tap(t, 'Monthly');
     await tap(t, 'Show estimated Hijri dates');
     expect(find.textContaining('Hijri calendar ≈'), findsWidgets);
-    expect(find.byType(FloatingActionButton), findsNothing);
-    final add = find.byTooltip('Add activity');
+    expect(find.byType(LifeFab), findsNothing);
+    final add = find.bySemanticsLabel('Add activity').first;
     await t.ensureVisible(add);
     await t.pumpAndSettle();
     await t.tap(add);
     await t.pumpAndSettle();
-    expect(find.byType(TextFormField), findsWidgets);
+    expect(find.byType(LifeField), findsWidgets);
     expect(t.takeException(), isNull);
   });
   testWidgets('S05 clear delivered alerts requires confirmation', (t) async {
@@ -818,7 +888,11 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(native, null));
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Clear delivered notifications');
     expect(cleared, 0);
@@ -852,7 +926,11 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(native, null));
     await mount(t, life);
-    await t.tap(find.byIcon(Icons.person_outline));
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is LifeIcon && w.id == LifeIconId.settings,
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, 'Export a readable JSON file');
     await tap(t, 'Task');
@@ -872,9 +950,9 @@ void main() {
     expect(life.data['city'], 'London');
     await tap(t, 'Temporary trip');
     expect(life.data['city'], 'Delhi');
-    await t.ensureVisible(find.byType(BackButton).first);
+    await t.ensureVisible(find.byType(LifeBackButton).first);
     await t.pumpAndSettle();
-    await t.pageBack();
+    await t.tap(find.byType(LifeBackButton).first);
     await t.pumpAndSettle();
     expect(find.text('Today'), findsWidgets);
     await tap(t, 'Return home');
@@ -897,4 +975,30 @@ void main() {
     expect(life.data['notify'], isNot(true));
     expect(find.textContaining('Alerts unavailable'), findsOneWidget);
   });
+
+  testWidgets(
+    'P1-02 onboarding city skip warning, live prayer preview and Fajr context',
+    (t) async {
+      final life = Life(initial())..clock = () => DateTime.utc(2026, 12, 27, 6);
+      await mount(t, life);
+      // Q1 -> Q2 -> Q3
+      await tap(t, 'Continue');
+      await tap(t, 'Adult');
+      await tap(t, 'Continue');
+      expect(
+        find.textContaining('Skipping city hides prayer times'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Just Muslim / not sure?'), findsOneWidget);
+      await tap(t, 'Ahmedabad');
+      expect(life.data['table'], isNotNull);
+      expect(find.textContaining('Local estimate · Karachi'), findsOneWidget);
+      await tap(t, 'Continue');
+      expect(find.textContaining('Tomorrow’s Fajr'), findsOneWidget);
+      await tap(t, 'Continue');
+      await tap(t, 'Start');
+      expect(life.data['stage'], 8);
+      expect(find.text('Today'), findsWidgets);
+    },
+  );
 }
